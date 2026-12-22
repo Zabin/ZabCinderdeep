@@ -51,7 +51,7 @@ def main():
     broken = []
     t0 = time.time(); bursts = 0; frames = 0; timeline = []
     # seed the archive with a fresh game for each class
-    for cls in (0, 1):
+    for cls in (0, 1, 2):
         e.load_state(e.save_state()) if False else None
         e2 = Emu(a.rom); e2.run(20); e2.set_seed(1000 + cls)
         hk, inputs, found, bad = run_burst(e2, 'careful', cls, random.Random(cls), 150)

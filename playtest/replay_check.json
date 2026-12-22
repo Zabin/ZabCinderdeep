@@ -3,56 +3,84 @@
   "profile": "careful",
   "cls": 0,
   "seed": 1260,
-  "frames": 19569,
+  "frames": 18477,
   "match": true
  },
  {
   "profile": "careful",
   "cls": 1,
   "seed": 1277,
-  "frames": 25716,
+  "frames": 15453,
+  "match": true
+ },
+ {
+  "profile": "careful",
+  "cls": 2,
+  "seed": 1294,
+  "frames": 62334,
   "match": true
  },
  {
   "profile": "rusher",
   "cls": 0,
   "seed": 1603,
-  "frames": 142866,
+  "frames": 162000,
   "match": true
  },
  {
   "profile": "rusher",
   "cls": 1,
   "seed": 1620,
-  "frames": 31212,
+  "frames": 51759,
+  "match": true
+ },
+ {
+  "profile": "rusher",
+  "cls": 2,
+  "seed": 1637,
+  "frames": 74115,
   "match": true
  },
  {
   "profile": "looter",
   "cls": 0,
   "seed": 1293,
-  "frames": 17559,
+  "frames": 12555,
   "match": true
  },
  {
   "profile": "looter",
   "cls": 1,
   "seed": 1310,
-  "frames": 18183,
+  "frames": 39918,
+  "match": true
+ },
+ {
+  "profile": "looter",
+  "cls": 2,
+  "seed": 1327,
+  "frames": 37536,
   "match": true
  },
  {
   "profile": "slow",
   "cls": 0,
   "seed": 1420,
-  "frames": 56031,
+  "frames": 57885,
   "match": true
  },
  {
   "profile": "slow",
   "cls": 1,
   "seed": 1437,
-  "frames": 38022,
+  "frames": 84513,
+  "match": true
+ },
+ {
+  "profile": "slow",
+  "cls": 2,
+  "seed": 1454,
+  "frames": 79620,
   "match": true
  },
  {
@@ -66,6 +94,13 @@
   "profile": "masher",
   "cls": 1,
   "seed": 1156,
+  "frames": 162000,
+  "match": true
+ },
+ {
+  "profile": "masher",
+  "cls": 2,
+  "seed": 1173,
   "frames": 162000,
   "match": true
  }

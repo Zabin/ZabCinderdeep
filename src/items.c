@@ -2,67 +2,88 @@
 #include "common.h"
 #include <string.h>
 
-typedef struct { const char *name; u8 slot, icon_off, tier; s16 a, b, spell; } Base;
+enum { K_MELEE, K_CASTER, K_BOW, K_ARMOR, K_JEWEL };
+typedef struct { const char *name; u8 slot, kind, tier; u16 icon; s16 a, b, spell; } Base;
 // a,b: damage range for weapons, armour for armour; spell: +% spell damage
 static const Base BASES[] = {
-    {"SHORT SWORD", SLOT_WEAPON, 0, 1, 3, 6, 0},   {"HAND AXE", SLOT_WEAPON, 1, 1, 4, 7, 0},
-    {"CLUB", SLOT_WEAPON, 2, 1, 2, 7, 0},          {"ASH STAFF", SLOT_WEAPON, 3, 1, 2, 5, 10},
-    {"BONE WAND", SLOT_WEAPON, 4, 1, 1, 4, 15},    {"BROADSWORD", SLOT_WEAPON, 0, 2, 6, 11, 0},
-    {"BATTLE AXE", SLOT_WEAPON, 1, 2, 7, 13, 0},   {"FLANGED MACE", SLOT_WEAPON, 2, 2, 6, 14, 0},
-    {"EMBER STAFF", SLOT_WEAPON, 3, 2, 4, 8, 20},  {"GLASS WAND", SLOT_WEAPON, 4, 2, 2, 6, 25},
-    {"LEATHER CAP", SLOT_HELM, 5, 1, 2, 0, 0},     {"IRON HELM", SLOT_HELM, 5, 2, 5, 0, 0},
-    {"PADDED VEST", SLOT_BODY, 6, 1, 4, 0, 0},     {"CHAIN SHIRT", SLOT_BODY, 6, 2, 10, 0, 0},
-    {"WRAPS", SLOT_GLOVES, 7, 1, 1, 0, 0},         {"GAUNTLETS", SLOT_GLOVES, 7, 2, 3, 0, 0},
-    {"SANDALS", SLOT_BOOTS, 8, 1, 1, 0, 0},        {"GREAVES", SLOT_BOOTS, 8, 2, 3, 0, 0},
-    {"COPPER RING", SLOT_RING, 9, 1, 0, 0, 0},     {"SILVER RING", SLOT_RING, 9, 2, 0, 0, 0},
+    {"SHORT SWORD", SLOT_WEAPON, K_MELEE, 1, SPR_I_SWORD, 3, 6, 0},     {"HAND AXE", SLOT_WEAPON, K_MELEE, 1, SPR_I_AXE, 4, 7, 0},
+    {"CLUB", SLOT_WEAPON, K_MELEE, 1, SPR_I_MACE, 2, 7, 0},             {"ASH STAFF", SLOT_WEAPON, K_CASTER, 1, SPR_I_STAFF, 2, 5, 10},
+    {"BONE WAND", SLOT_WEAPON, K_CASTER, 1, SPR_I_WAND, 1, 4, 15},      {"SHORT BOW", SLOT_WEAPON, K_BOW, 1, SPR_I_BOW, 2, 6, 0},
+    {"BROADSWORD", SLOT_WEAPON, K_MELEE, 2, SPR_I_SWORD, 6, 11, 0},     {"BATTLE AXE", SLOT_WEAPON, K_MELEE, 2, SPR_I_AXE, 7, 13, 0},
+    {"FLANGED MACE", SLOT_WEAPON, K_MELEE, 2, SPR_I_MACE, 6, 14, 0},    {"EMBER STAFF", SLOT_WEAPON, K_CASTER, 2, SPR_I_STAFF, 4, 8, 20},
+    {"GLASS WAND", SLOT_WEAPON, K_CASTER, 2, SPR_I_WAND, 2, 6, 25},     {"HUNTER BOW", SLOT_WEAPON, K_BOW, 2, SPR_I_BOW, 4, 10, 0},
+    {"RUNEBLADE", SLOT_WEAPON, K_MELEE, 3, SPR_I_SWORD, 10, 17, 0},     {"GREAT AXE", SLOT_WEAPON, K_MELEE, 3, SPR_I_AXE, 12, 21, 0},
+    {"WAR HAMMER", SLOT_WEAPON, K_MELEE, 3, SPR_I_MACE, 11, 22, 0},     {"KILN STAFF", SLOT_WEAPON, K_CASTER, 3, SPR_I_STAFF, 6, 12, 35},
+    {"OBSIDIAN WAND", SLOT_WEAPON, K_CASTER, 3, SPR_I_WAND, 4, 9, 40},  {"WAR BOW", SLOT_WEAPON, K_BOW, 3, SPR_I_BOW, 7, 15, 0},
+    {"LEATHER CAP", SLOT_HELM, K_ARMOR, 1, SPR_I_HELM, 2, 0, 0},        {"IRON HELM", SLOT_HELM, K_ARMOR, 2, SPR_I_HELM, 5, 0, 0},
+    {"GREAT HELM", SLOT_HELM, K_ARMOR, 3, SPR_I_HELM, 9, 0, 0},         {"PADDED VEST", SLOT_BODY, K_ARMOR, 1, SPR_I_BODY, 4, 0, 0},
+    {"CHAIN SHIRT", SLOT_BODY, K_ARMOR, 2, SPR_I_BODY, 10, 0, 0},       {"PLATE COAT", SLOT_BODY, K_ARMOR, 3, SPR_I_BODY, 18, 0, 0},
+    {"WRAPS", SLOT_GLOVES, K_ARMOR, 1, SPR_I_GLOVES, 1, 0, 0},          {"GAUNTLETS", SLOT_GLOVES, K_ARMOR, 2, SPR_I_GLOVES, 3, 0, 0},
+    {"WAR GAUNTLETS", SLOT_GLOVES, K_ARMOR, 3, SPR_I_GLOVES, 6, 0, 0},  {"SANDALS", SLOT_BOOTS, K_ARMOR, 1, SPR_I_BOOTS, 1, 0, 0},
+    {"GREAVES", SLOT_BOOTS, K_ARMOR, 2, SPR_I_BOOTS, 3, 0, 0},          {"IRON BOOTS", SLOT_BOOTS, K_ARMOR, 3, SPR_I_BOOTS, 6, 0, 0},
+    {"COPPER RING", SLOT_RING, K_JEWEL, 1, SPR_I_RING, 0, 0, 0},        {"SILVER RING", SLOT_RING, K_JEWEL, 2, SPR_I_RING, 0, 0, 0},
+    {"GOLD RING", SLOT_RING, K_JEWEL, 3, SPR_I_RING, 0, 0, 0},          {"BONE CHARM", SLOT_AMULET, K_JEWEL, 1, SPR_I_AMULET, 0, 0, 0},
+    {"EMBER AMULET", SLOT_AMULET, K_JEWEL, 2, SPR_I_AMULET, 0, 0, 0},   {"KILN HEART", SLOT_AMULET, K_JEWEL, 3, SPR_I_AMULET, 0, 0, 0},
 };
 const u8 BASE_COUNT = sizeof(BASES) / sizeof(BASES[0]);
 
-enum { A_FIRE, A_ATKSPD, A_LIFE, A_ARMOR, A_DMGPCT, A_MANA, A_SPELL, A_MOVE, A_GOLD, A_MF,
-       A_MIGHT, A_AGI, A_WILL, A_VIG, A_FIRERES, A_LEECH, A_MEND, A_THORNS, A_FOCUS, A_WARD, A_COUNT };
+enum { A_FIRE, A_ATKSPD, A_LIFE, A_ARMOR, A_DMGPCT, A_MANA, A_SPELL, A_MOVE, A_GOLD, A_MF, A_CRIT, A_STUN,
+       A_MIGHT, A_AGI, A_WILL, A_VIG, A_FIRERES, A_LEECH, A_MEND, A_THORNS, A_FOCUS, A_WARD, A_SKILLS, A_LIFEKILL, A_MANAKILL, A_COUNT };
+#define A_FIRST_SUFFIX A_MIGHT
 static const char *const AFF_NAME[A_COUNT] = {
-    "SEARING", "KEEN", "STOUT", "STURDY", "BRUTAL", "MYSTIC", "FERVENT", "SWIFT", "GILDED", "LUCKY",
+    "SEARING", "KEEN", "STOUT", "STURDY", "BRUTAL", "MYSTIC", "FERVENT", "SWIFT", "GILDED", "LUCKY", "DEADLY", "CRUSHING",
     "OF THE OX", "OF THE FOX", "OF THE OWL", "OF THE BEAR", "OF EMBERS", "OF LEECHING", "OF MENDING",
-    "OF THORNS", "OF FOCUS", "OF WARDING"};
+    "OF THORNS", "OF FOCUS", "OF WARDING", "OF THE SAGE", "OF THE GHOUL", "OF ECHOES"};
 static const char *const AFF_DESC[A_COUNT] = {
     "+FIRE DMG", "% ATK SPEED", "+LIFE", "+ARMOR", "% DAMAGE", "+MANA", "% SPELL DMG", "% MOVE SPEED",
-    "% GOLD FIND", "% MAGIC FIND", "+MIGHT", "+AGILITY", "+WILL", "+VIGOR", "% FIRE RESIST",
-    "LIFE PER HIT", "LIFE REGEN", "THORNS", "MANA REGEN", "DMG REDUCED"};
+    "% GOLD FIND", "% MAGIC FIND", "% CRIT CHANCE", "% STUN CHANCE", "+MIGHT", "+AGILITY", "+WILL", "+VIGOR", "% FIRE RESIST",
+    "LIFE PER HIT", "LIFE REGEN", "THORNS", "MANA REGEN", "DMG REDUCED", "+ALL SKILLS", "LIFE PER KILL", "MANA PER KILL"};
 // roll ranges per tier (ilvl 1-2, 3-4, 5+)
 static const u8 AFF_RANGE[A_COUNT][3][2] = {
     {{1,3},{2,6},{4,9}}, {{8,12},{12,18},{18,25}}, {{5,10},{10,18},{18,30}}, {{3,6},{6,12},{10,20}},
     {{10,20},{20,35},{35,50}}, {{5,10},{10,20},{20,30}}, {{10,20},{20,35},{35,50}}, {{5,7},{8,11},{12,15}},
-    {{20,40},{40,70},{70,100}}, {{10,20},{20,35},{35,50}}, {{2,4},{4,7},{7,10}}, {{2,4},{4,7},{7,10}},
-    {{2,4},{4,7},{7,10}}, {{2,4},{4,7},{7,10}}, {{8,15},{15,25},{25,35}}, {{1,1},{1,2},{2,3}},
-    {{1,1},{1,2},{2,3}}, {{2,4},{4,7},{7,12}}, {{1,1},{1,2},{2,3}}, {{1,1},{1,2},{2,3}}};
-// which slots an affix may appear on (bit per slot)
+    {{20,40},{40,70},{70,100}}, {{10,20},{20,35},{35,50}}, {{3,5},{5,8},{8,12}}, {{4,7},{7,10},{10,15}},
+    {{2,4},{4,7},{7,10}}, {{2,4},{4,7},{7,10}}, {{2,4},{4,7},{7,10}}, {{2,4},{4,7},{7,10}},
+    {{8,15},{15,25},{25,35}}, {{1,1},{1,2},{2,3}}, {{1,1},{1,2},{2,3}}, {{2,4},{4,7},{7,12}},
+    {{1,1},{1,2},{2,3}}, {{1,1},{1,2},{2,3}}, {{1,1},{1,1},{1,2}}, {{1,3},{2,4},{3,6}}, {{1,2},{1,3},{2,4}}};
+// which slots an affix may appear on (bit per slot: weapon 1, helm 2, body 4, gloves 8, boots 16, ring 32, amulet 64)
 #define SW 1
 #define SA 0x1E
-#define SR 0x20
+#define SJ 0x60
 static const u8 AFF_SLOTS[A_COUNT] = {
-    SW|SR|8, SW|8, SA|SR, SA, SW|SR, SA|SR|SW, SW|SR|2, 16|4, SA|SR, SA|SR,
-    0x3F, 0x3F, 0x3F, 0x3F, SA|SR, SW|8|SR, SA|SR, 4|2, SA|SR|SW, SA};
+    SW|SJ|8, SW|8|SJ, SA|SJ, SA, SW|SJ, SA|SJ|SW, SW|SJ|2, 16|4, SA|SJ, SA|SJ, SW|8|SJ, SW|8,
+    0x7F, 0x7F, 0x7F, 0x7F, SA|SJ, SW|8|SJ, SA|SJ, 4|2, SA|SJ|SW, SA, SW|2|64, SW|SJ|8, SW|SJ|2};
 
 // Relics: fixed named items. base, affixes and values.
 typedef struct { const char *name; u8 base; u8 naff; u8 aff[4]; u8 val[4]; } Relic;
-static const Relic RELICS[4] = {
-    {"THE FIRST PICK", 6, 4, {A_DMGPCT, A_LEECH, A_MIGHT, A_ATKSPD}, {60, 3, 8, 15}},
-    {"WARDENS COAL", 19, 4, {A_FIRE, A_FIRERES, A_LIFE, A_MF}, {8, 30, 20, 40}},
-    {"HEARTHGUARD", 13, 4, {A_ARMOR, A_LIFE, A_MEND, A_WARD}, {25, 30, 3, 3}},
-    {"CINDERSONG", 8, 4, {A_SPELL, A_MANA, A_WILL, A_FOCUS}, {60, 25, 8, 3}},
+#define NRELIC 8
+static const Relic RELICS[NRELIC] = {
+    {"THE FIRST PICK", 7, 4, {A_DMGPCT, A_LEECH, A_MIGHT, A_ATKSPD}, {60, 3, 8, 15}},
+    {"WARDENS COAL", 32, 4, {A_FIRE, A_FIRERES, A_LIFE, A_MF}, {8, 30, 20, 40}},
+    {"HEARTHGUARD", 22, 4, {A_ARMOR, A_LIFE, A_MEND, A_WARD}, {25, 30, 3, 3}},
+    {"CINDERSONG", 9, 4, {A_SPELL, A_MANA, A_WILL, A_FOCUS}, {60, 25, 8, 3}},
+    {"GREYFEATHER", 11, 4, {A_DMGPCT, A_CRIT, A_AGI, A_ATKSPD}, {70, 15, 8, 20}},
+    {"MINERS LANTERN", 19, 4, {A_SKILLS, A_MF, A_LIFE, A_FIRERES}, {1, 50, 25, 20}},
+    {"STONEBLOOD", 34, 4, {A_VIG, A_LEECH, A_ARMOR, A_LIFEKILL}, {10, 2, 20, 4}},
+    {"EMBERSTEP", 28, 4, {A_MOVE, A_AGI, A_FIRERES, A_WARD}, {15, 6, 25, 2}},
 };
 static const char *const RARE_A[8] = {"ASH", "GLOOM", "DREAD", "EMBER", "IRON", "GRIM", "SOOT", "RUIN"};
 static const char *const RARE_B[8] = {"FANG", "GUARD", "CROWN", "GRIP", "STRIDE", "LOOP", "BITE", "SHELL"};
+
+int item_kind(const Item *it) { return it->base < BASE_COUNT ? BASES[it->base].kind : -1; }
+static const u8 PASSIVE[CLS_COUNT][NSKILL] = {{0, 0, 0, 1, 0, 0, 0, 0, 0}, {0, 0, 0, 1, 0, 0, 0, 0, 0}, {0, 0, 0, 0, 0, 0, 1, 1, 0}};
+int skill_is_passive(int s) { return s >= 0 && s < NSKILL && PASSIVE[pl.cls][s]; }
+int skill_level(int s) { return (s >= 0 && s < NSKILL && pl.skill[s]) ? pl.skill[s] + pl.allskills : 0; }
 
 int item_valid(const Item *it) {
     if (it->base >= BASE_COUNT) return it->base == 0xFF && it->rarity == 0 && it->naff == 0;
     if (it->rarity > RAR_RELIC || it->naff > 4) return 0;
     for (int i = 0; i < it->naff; i++) if (it->aff[i] >= A_COUNT) return 0;
-    if (it->rarity == RAR_RELIC && it->ilvl >= 4) return 0;  // ilvl holds relic id
+    if (it->rarity == RAR_RELIC && it->ilvl >= NRELIC) return 0;  // ilvl holds relic id
     return 1;
 }
 int item_slot(const Item *it) { return BASES[it->base].slot; }
-int item_icon(const Item *it) { return SPR_I_SWORD + BASES[it->base].icon_off; }
+int item_icon(const Item *it) { return BASES[it->base].icon; }
 
 void item_make_base(Item *it, int base) {
     memset(it, 0, sizeof(*it)); it->base = base; it->ilvl = 1;
@@ -86,23 +107,24 @@ int item_roll_rarity(int quality, int mf) {
 
 void item_roll(Item *it, int ilvl, int rarity) {
     if (rarity == RAR_RELIC) {
-        int id = rndr(0, 3);
+        int id = rndr(0, NRELIC - 1);
         const Relic *r = &RELICS[id];
         memset(it, 0, sizeof(*it));
         it->base = r->base; it->rarity = RAR_RELIC; it->ilvl = id; it->naff = r->naff;
         for (int i = 0; i < 4; i++) { it->aff[i] = r->aff[i]; it->val[i] = r->val[i]; }
         return;
     }
-    // pick a base appropriate to item level
+    // pick a base appropriate to item level: the highest tier allowed is most likely
+    int maxt = ilvl <= 2 ? 1 : ilvl <= 4 ? 2 : 3;
     int b;
     for (int tries = 0; ; tries++) {
         b = rndr(0, BASE_COUNT - 1);
         int tier = BASES[b].tier;
-        if (tier == 2 && ilvl < 3 && tries < 20) continue;
-        if (tier == 1 && ilvl >= 4 && rndr(0, 2) && tries < 20) continue;
-        if (BASES[b].slot == SLOT_RING && rarity == RAR_COMMON) { rarity = RAR_MAGIC; }
+        if (tier > maxt && tries < 40) continue;
+        if (tier < maxt && rndr(0, 2) && tries < 40) continue;
         break;
     }
+    if (BASES[b].kind == K_JEWEL && rarity == RAR_COMMON) rarity = RAR_MAGIC;
     memset(it, 0, sizeof(*it));
     it->base = b; it->rarity = rarity; it->ilvl = ilvl;
     int n = rarity == RAR_MAGIC ? rndr(1, 2) : rarity == RAR_RARE ? rndr(3, 4) : 0;
@@ -117,10 +139,10 @@ void item_roll(Item *it, int ilvl, int rarity) {
             for (int j = 0; j < it->naff; j++) if (it->aff[j] == a) dup = 1;
             if (dup) continue;
             if (rarity == RAR_MAGIC) {  // magic: at most one prefix and one suffix
-                if (a < A_MIGHT && haspre) continue;
-                if (a >= A_MIGHT && hassuf) continue;
+                if (a < A_FIRST_SUFFIX && haspre) continue;
+                if (a >= A_FIRST_SUFFIX && hassuf) continue;
             }
-            if (a < A_MIGHT) haspre = 1; else hassuf = 1;
+            if (a < A_FIRST_SUFFIX) haspre = 1; else hassuf = 1;
             it->aff[it->naff] = a;
             it->val[it->naff] = rndr(AFF_RANGE[a][tier][0], AFF_RANGE[a][tier][1]);
             it->naff++;
@@ -140,11 +162,11 @@ void item_name(const Item *it, char *out) {
         cat(out, RARE_A[s & 7]); cat(out, " "); cat(out, RARE_B[(s >> 3) & 7]); return;
     }
     if (it->rarity == RAR_MAGIC) {
-        for (int i = 0; i < it->naff; i++) if (it->aff[i] < A_MIGHT) { cat(out, AFF_NAME[it->aff[i]]); cat(out, " "); }
+        for (int i = 0; i < it->naff; i++) if (it->aff[i] < A_FIRST_SUFFIX) { cat(out, AFF_NAME[it->aff[i]]); cat(out, " "); }
     }
     cat(out, BASES[it->base].name);
     if (it->rarity == RAR_MAGIC) {
-        for (int i = 0; i < it->naff; i++) if (it->aff[i] >= A_MIGHT) { cat(out, " "); cat(out, AFF_NAME[it->aff[i]]); }
+        for (int i = 0; i < it->naff; i++) if (it->aff[i] >= A_FIRST_SUFFIX) { cat(out, " "); cat(out, AFF_NAME[it->aff[i]]); }
     }
 }
 
@@ -166,6 +188,7 @@ void item_desc(const Item *it, int line, char *out) {
             cat(out, "DAMAGE "); num_to_str(b->a, n); cat(out, n); cat(out, "-"); num_to_str(b->b, n); cat(out, n);
             if (b->spell) { cat(out, " SPELL+"); num_to_str(b->spell, n); cat(out, n); cat(out, "%"); }
         } else if (b->slot == SLOT_RING) { cat(out, "RING"); }
+        else if (b->slot == SLOT_AMULET) { cat(out, "AMULET"); }
         else { cat(out, "ARMOR "); num_to_str(b->a, n); cat(out, n); }
         return;
     }
@@ -198,22 +221,27 @@ void player_recalc(void) {
         for (int i = 0; i < it->naff; i++) add[it->aff[i]] += it->val[i];
     }
     int might = pl.might + add[A_MIGHT], agi = pl.agi + add[A_AGI], will = pl.will + add[A_WILL], vig = pl.vig + add[A_VIG];
-    int vang = pl.cls == CLS_VANGUARD;
-    pl.hpmax = (vang ? 50 : 42) + vig * 4 + pl.level * (vang ? 6 : 5) + add[A_LIFE];
-    pl.mpmax = (vang ? 12 : 24) + will * 2 + pl.level * (vang ? 1 : 3) + add[A_MANA] + pl.skill[3] * (vang ? 0 : 5);
-    pl.dmg_pct = 100 + add[A_DMGPCT] + (vang ? might * 3 : will * 2) + (pl.rally ? 10 : 0);
+    int c = pl.cls;
+    pl.allskills = add[A_SKILLS];
+    static const u8 HPB[3] = {50, 42, 46}, HPL[3] = {6, 5, 5}, MPB[3] = {12, 24, 16}, MPL[3] = {1, 3, 2};
+    pl.hpmax = HPB[c] + vig * 4 + pl.level * HPL[c] + add[A_LIFE];
+    pl.mpmax = MPB[c] + will * 2 + pl.level * MPL[c] + add[A_MANA] + (c == CLS_ASHCALLER ? skill_level(3) * 5 : 0);
+    pl.dmg_pct = 100 + add[A_DMGPCT] + (c == CLS_VANGUARD ? might * 3 : c == CLS_STALKER ? agi * 3 : will * 2) + (pl.rally ? 10 : 0);
     pl.spell_pct = 100 + spell + add[A_SPELL] + will * 3;
     pl.dlo = wlo; pl.dhi = whi;
     pl.firedmg_lo = add[A_FIRE] / 2 + (add[A_FIRE] ? 1 : 0); pl.firedmg_hi = add[A_FIRE];
     pl.armor = armor + add[A_ARMOR] + agi / 2;
-    if (vang) pl.armor += pl.armor * pl.skill[3] * 15 / 100 + pl.skill[3] * 3;
+    if (c == CLS_VANGUARD) pl.armor += pl.armor * skill_level(3) * 15 / 100 + skill_level(3) * 3;
     pl.atkspd = add[A_ATKSPD] + agi;
     pl.movespd = add[A_MOVE];
     pl.leech = add[A_LEECH]; pl.mending = add[A_MEND]; pl.thorns = add[A_THORNS];
-    pl.focus = add[A_FOCUS] + (vang ? 0 : pl.skill[3]);
+    pl.focus = add[A_FOCUS] + (c == CLS_ASHCALLER ? skill_level(3) : 0);
     pl.warding = add[A_WARD]; pl.fireres = add[A_FIRERES] > 75 ? 75 : add[A_FIRERES];
     pl.gold_pct = add[A_GOLD]; pl.mf_pct = add[A_MF];
     pl.dodge = agi / 2 > 25 ? 25 : agi / 2;
+    if (c == CLS_STALKER) { pl.dodge += skill_level(7) * 4; if (pl.dodge > 40) pl.dodge = 40; }
+    pl.crit = add[A_CRIT] + (c == CLS_STALKER ? agi / 4 + skill_level(6) * 5 : 0); if (pl.crit > 60) pl.crit = 60;
+    pl.lifekill = add[A_LIFEKILL]; pl.manakill = add[A_MANAKILL]; pl.stunpct = add[A_STUN];
     if (pl.hp > pl.hpmax) pl.hp = pl.hpmax;
     if (pl.mp > pl.mpmax) pl.mp = pl.mpmax;
 }

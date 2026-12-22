@@ -7,7 +7,7 @@ from bots import PROFILES
 
 K = 3  # frames per decision
 ERR_BITS = {1: 'life out of range', 2: 'mana out of range', 4: 'hero inside a wall', 8: 'monster out of bounds or bad life',
-            16: 'invalid item in bag or equipment', 32: 'gold overflow', 64: 'invalid item on ground', 256: 'bad mode or menu', 512: 'bad level or skill points'}
+            16: 'invalid item in bag or equipment', 32: 'gold overflow', 64: 'invalid item on ground', 256: 'bad mode or menu', 512: 'bad level, class or skill points', 1024: 'passive or unknown skill on a button'}
 
 def boot(rom, seed):
     e = Emu(rom); e.run(20); e.set_seed(seed); return e
@@ -63,7 +63,7 @@ def play(rom, profile, cls, seed, minutes, record=True):
              drops=[hk['d0'], hk['d1'], hk['d2'], hk['d3']], gold_drops=hk['gold_drops'], chests=hk['chests_opened'],
              potions=hk['potions_used'], hits_taken=hk['damage_taken_hits'], dmg_dealt=hk['dmg_dealt'], town_visits=hk['town_visits'],
              portal_uses=hk['portal_uses'], act_clear=bool(hk['act_clears']), state_hash=hk['state_hash'], final_frame=e.frame(),
-             retreats=bot.stats['retreats'], skills=[hk['s%d' % i] for i in range(6)])
+             retreats=bot.stats['retreats'], skills=[hk['s%d' % i] for i in range(9)], casts=[hk['c%d' % i] for i in range(9)], crits=hk['crits'], trap_triggers=hk['trap_triggers'])
     if record:
         m['inputs'] = base64.b64encode(zlib.compress(bytes(sum(([k & 0xFF, k >> 8] for k in inputs), [])))).decode()
     e.close()
@@ -95,7 +95,7 @@ if __name__ == '__main__':
     jobs = []
     for p in a.profiles.split(','):
         for r in range(a.runs):
-            jobs.append((a.rom, p, r % 2, 1000 + r * 17 + zlib.crc32(p.encode()) % 997, a.minutes))
+            jobs.append((a.rom, p, r % 3, 1000 + r * 17 + zlib.crc32(p.encode()) % 997, a.minutes))
     os.makedirs(a.out, exist_ok=True)
     t0 = time.time()
     with Pool(a.procs) as pool:

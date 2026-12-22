@@ -28,11 +28,19 @@ def ashcaller(level, f, gear_bonus=0):
     bolt = ((5 + 3 * (pts - 1)) + (9 + 3 * (pts - 1))) / 2 * spell / 100
     return dict(basic=basic, skill=bolt, swing_s=24 / 60)
 
+def stalker(level, f, gear_bonus=0):
+    agi = 10 + 2 * (level - 1)
+    wlo, whi = (4, 10) if f >= 3 else (2, 6)
+    pct = 100 + agi * 3 + gear_bonus
+    basic = (wlo + whi) / 2 * pct / 100 * (1 + min(60, agi // 4 + 5 * min(5, level // 3)) / 100)
+    pts = min(5, 1 + level // 3)
+    return dict(basic=basic, skill=basic * (130 + 15 * pts) / 100, swing_s=14 / 60)
+
 def ttk_table(levels):
     out = []
     for f in range(1, 5):
         L = levels[f]
-        for name, fn in (('vanguard', vanguard), ('ashcaller', ashcaller)):
+        for name, fn in (('vanguard', vanguard), ('ashcaller', ashcaller), ('stalker', stalker)):
             p = fn(L, f)
             for m in FLOOR_MONS[f]:
                 hp = mon_hp(MON[m][0], f)
@@ -42,7 +50,7 @@ def ttk_table(levels):
 
 def boss(levels):
     res = {}
-    for name, fn in (('vanguard', vanguard), ('ashcaller', ashcaller)):
+    for name, fn in (('vanguard', vanguard), ('ashcaller', ashcaller), ('stalker', stalker)):
         p = fn(levels[5], 4, gear_bonus=30)
         dps = p['skill'] / p['swing_s'] * 0.6  # 60% uptime: dodging slams, fire rings and imps
         res[name] = round(WARDEN_HP / dps)

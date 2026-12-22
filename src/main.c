@@ -20,12 +20,12 @@ int rndr(int lo, int hi) { if (hi <= lo) return lo; return lo + (int)(rnd() % (u
 void rnd_seed(u32 s) { rng_state = s ? s : 0x9E3779B9; }
 
 // ---------------- save ----------------
-#define SAVE_MAGIC 0x43445356
+#define SAVE_MAGIC 0x32534443
 typedef struct {
     u32 magic; u8 version, cls, level, skillpts;
     u32 xp, gold;
     u8 might, agi, will, vig;
-    u8 skill[6]; s8 skillB, skillR;
+    u8 skill[NSKILL]; s8 skillB, skillR;
     u8 lifepots, manapots, shards, waystones, deepest, act_clear, pad0, pad1;
     u16 kills, deaths;
     Item equip[SLOT_COUNT], bag[BAG_SIZE], stash[BAG_SIZE];
@@ -37,7 +37,7 @@ void save_game(void) {
     memset(&sv, 0, sizeof(sv));
     sv.magic = SAVE_MAGIC; sv.version = 1; sv.cls = pl.cls; sv.level = pl.level; sv.skillpts = pl.skillpts;
     sv.xp = pl.xp; sv.gold = pl.gold; sv.might = pl.might; sv.agi = pl.agi; sv.will = pl.will; sv.vig = pl.vig;
-    memcpy(sv.skill, pl.skill, 6); sv.skillB = pl.skillB; sv.skillR = pl.skillR;
+    memcpy(sv.skill, pl.skill, NSKILL); sv.skillB = pl.skillB; sv.skillR = pl.skillR;
     sv.lifepots = pl.lifepots; sv.manapots = pl.manapots; sv.shards = pl.shards; sv.waystones = waystones; sv.deepest = deepest; sv.act_clear = act_clear;
     sv.kills = hooks.kills; sv.deaths = hooks.deaths;
     memcpy(sv.equip, pl.equip, sizeof(sv.equip)); memcpy(sv.bag, pl.bag, sizeof(sv.bag)); memcpy(sv.stash, stash, sizeof(sv.stash));
@@ -51,7 +51,7 @@ static int load_save(int apply) {
     memset(&pl, 0, sizeof(pl));
     pl.cls = sv.cls; pl.level = sv.level; pl.skillpts = sv.skillpts; pl.xp = sv.xp; pl.gold = sv.gold;
     pl.might = sv.might; pl.agi = sv.agi; pl.will = sv.will; pl.vig = sv.vig;
-    memcpy(pl.skill, sv.skill, 6); pl.skillB = sv.skillB; pl.skillR = sv.skillR;
+    memcpy(pl.skill, sv.skill, NSKILL); pl.skillB = sv.skillB; pl.skillR = sv.skillR;
     pl.lifepots = sv.lifepots; pl.manapots = sv.manapots; pl.shards = sv.shards; waystones = sv.waystones; deepest = sv.deepest; act_clear = sv.act_clear;
     hooks.kills = sv.kills; hooks.deaths = sv.deaths;
     memcpy(pl.equip, sv.equip, sizeof(sv.equip)); memcpy(pl.bag, sv.bag, sizeof(sv.bag)); memcpy(stash, sv.stash, sizeof(sv.stash));
@@ -68,7 +68,8 @@ static void new_game(int cls) {
     for (int i = 0; i < BAG_SIZE; i++) { empty_item(&pl.bag[i]); empty_item(&stash[i]); }
     pl.cls = cls; pl.level = 1; pl.skill[0] = 1; pl.skillB = 0; pl.skillR = -1;
     if (cls == CLS_VANGUARD) { pl.might = 10; pl.agi = 6; pl.will = 4; pl.vig = 10; item_make_base(&pl.equip[SLOT_WEAPON], 0); pl.lifepots = 3; pl.manapots = 1; }
-    else { pl.might = 4; pl.agi = 6; pl.will = 10; pl.vig = 8; item_make_base(&pl.equip[SLOT_WEAPON], 4); pl.lifepots = 2; pl.manapots = 2; }
+    else if (cls == CLS_ASHCALLER) { pl.might = 4; pl.agi = 6; pl.will = 10; pl.vig = 8; item_make_base(&pl.equip[SLOT_WEAPON], 4); pl.lifepots = 2; pl.manapots = 2; }
+    else { pl.might = 6; pl.agi = 10; pl.will = 4; pl.vig = 8; item_make_base(&pl.equip[SLOT_WEAPON], 5); pl.lifepots = 3; pl.manapots = 1; }
     pl.shards = 1; pl.gold = 30;
     waystones = 0; deepest = 0; act_clear = 0; dungeon_live = 0;
     player_recalc(); pl.hp = pl.hpmax; pl.mp = pl.mpmax;
@@ -128,7 +129,7 @@ void give_xp(int x) {
     pl.xp += x;
     while (pl.level < 30 && pl.xp >= (u32)(40 * pl.level * pl.level + 10 * pl.level)) {
         pl.level++; pl.skillpts++; hooks.levelups++;
-        if (pl.cls == CLS_VANGUARD) { pl.might += 2; pl.vig += 2; } else { pl.will += 2; pl.vig += 1; pl.agi += 1; }
+        if (pl.cls == CLS_VANGUARD) { pl.might += 2; pl.vig += 2; } else if (pl.cls == CLS_ASHCALLER) { pl.will += 2; pl.vig += 1; pl.agi += 1; } else { pl.agi += 2; pl.vig += 1; pl.might += 1; }
         player_recalc(); pl.hp = pl.hpmax; pl.mp = pl.mpmax;
         msg("LEVEL UP! NEW SKILL POINT", 13); sfx(SFX_LEVEL);
     }
@@ -150,7 +151,9 @@ static void check_invariants(void) {
     if (pl.gold > 9999999) e |= 32;
     for (int i = 0; i < MAX_GROUND; i++) if (grounds[i].alive && grounds[i].kind == G_ITEM && !item_valid(&grounds[i].it)) e |= 64;
     if (mode > MODE_VICTORY || menu > MENU_STASH) e |= 256;
-    if (pl.level < 1 || pl.level > 30 || pl.skillpts > 30) e |= 512;
+    if (pl.level < 1 || pl.level > 30 || pl.skillpts > 30 || pl.cls >= CLS_COUNT) e |= 512;
+    for (int i = 0; i < NSKILL; i++) if (pl.skill[i] > 5) e |= 512;
+    if (pl.skillB >= NSKILL || pl.skillR >= NSKILL || skill_is_passive(pl.skillB) || skill_is_passive(pl.skillR)) e |= 1024;
     u32 nw = e & ~hooks.err_flags;
     if (nw) hooks.err_count++;
     hooks.err_flags |= e;
@@ -169,7 +172,7 @@ static void hooks_update(void) {
     hooks.map_addr = (u32)cmap; hooks.mon_addr = (u32)mons; hooks.ground_addr = (u32)grounds; hooks.proj_addr = (u32)projs; hooks.player_addr = (u32)&pl;
     hooks.map_w = cmap_w; hooks.map_h = cmap_h; hooks.stairs_x = stairs_cx; hooks.stairs_y = stairs_cy; hooks.entry_x = entry_cx; hooks.entry_y = entry_cy;
     hooks.boss_hp = 0; for (int i = 0; i < MAX_MON; i++) if ((mons[i].flags & MF_ALIVE) && (mons[i].flags & MF_BOSS)) hooks.boss_hp = mons[i].hp;
-    memcpy(hooks.skill, pl.skill, 6); hooks.skillB = pl.skillB; hooks.skillR = pl.skillR; hooks.shards = pl.shards;
+    memcpy(hooks.skill, pl.skill, NSKILL); hooks.skillB = pl.skillB; hooks.skillR = pl.skillR; hooks.shards = pl.shards;
     u32 h = 2166136261u; h = (h ^ (u32)pl.x) * 16777619u; h = (h ^ (u32)pl.y) * 16777619u; h = (h ^ (u32)pl.hp) * 16777619u; h = (h ^ pl.gold) * 16777619u;
     h = (h ^ pl.xp) * 16777619u; h = (h ^ rng_state) * 16777619u; h = (h ^ (mode | menu << 8 | floor_no << 16)) * 16777619u;
     hooks.state_hash = h;
@@ -212,12 +215,16 @@ void main(void) {
             }
             break;
         case MODE_CLASS:
-            if (keys_hit & (KEY_LEFT | KEY_RIGHT)) { title_sel ^= 1; sfx(SFX_MENU); class_draw(title_sel); }
+            if (keys_hit & KEY_RIGHT) { title_sel = (title_sel + 1) % CLS_COUNT; sfx(SFX_MENU); class_draw(title_sel); }
+            if (keys_hit & KEY_LEFT) { title_sel = (title_sel + CLS_COUNT - 1) % CLS_COUNT; sfx(SFX_MENU); class_draw(title_sel); }
             oam_clear();
             {   // hero previews
-                int t0 = SPR_HEROV_down_0 + ((frame >> 4) & 1) * 4, t1 = SPR_HEROA_down_0 + ((frame >> 4) & 1) * 4;
-                oam_shadow[0] = 56; oam_shadow[1] = 52 | (1 << 14); oam_shadow[2] = t0;
-                oam_shadow[4] = 56; oam_shadow[5] = 164 | (1 << 14); oam_shadow[6] = t1 | (1 << 12);
+                static const u16 T[CLS_COUNT] = {SPR_HEROV_down_0, SPR_HEROA_down_0, SPR_HEROS_down_0};
+                static const u8 PALS[CLS_COUNT] = {0, 1, 14};
+                for (int c = 0; c < CLS_COUNT; c++) {
+                    oam_shadow[c * 4] = 56; oam_shadow[c * 4 + 1] = (24 + c * 80) | (1 << 14);
+                    oam_shadow[c * 4 + 2] = (T[c] + ((frame >> 4) & 1) * 4) | (PALS[c] << 12);
+                }
             }
             if (keys_hit & (KEY_A | KEY_START)) { new_game(title_sel); oam_clear(); enter_town(0); }
             break;

@@ -33,6 +33,8 @@ HERO_V = hexpal(['000000', '140c0c', 'e0a880', 'a87058', 'd0d4dc', '7a8090', '38
                  '7a5030', '4a3020', '503018', 'ffffff', 'e0b040'])
 HERO_A = hexpal(['000000', '140c0c', 'e0a880', 'a87058', 'c09060', '805838', 'b03020', '601818',
                  '6a4830', '3a2818', 'd0d0c8', 'ffffff', 'f08020'])
+HERO_S = hexpal(['000000', '140c0c', 'e0a880', 'a87058', 'b8b8c0', '6a6a78', '3a7038', '1e4020',
+                 '8a6038', '503820', '402818', 'ffffff', 'e8e0c0'])
 MON_N = hexpal(['000000', '120c0c', '8a8078', '5a5250', '7a5838', '4a3020', 'f07818', 'f8d040',
                 'c02818', '601010', 'd8d0b8', '7a8a70', '4a5a48', '6a6a78', '34343e', 'ffffff'])
 def tint(pal, rgb, amt):
@@ -56,7 +58,7 @@ NPC_S = hexpal(['000000', '140c0c', 'c89070', '905840', '9a9aa8', '5a5a68', '8a5
                 '6a4028', '3a2010', '201410', 'ffffff', 'f08020'])
 NPC_K = hexpal(['000000', '140c0c', 'e0b090', 'a87858', 'c0c0c0', '707070', '6a3a90', '3a1a50',
                 '7a5030', '4a3020', 'd8d8d8', 'ffffff', 'e0b040'])
-OBJ_PALS = [HERO_V, HERO_A, MON_N, MON_C, MON_E, MON_B] + ITEM_PALS + [FX, NPC_H, NPC_S, NPC_K, hexpal(['000000']), hexpal(['000000'])]
+OBJ_PALS = [HERO_V, HERO_A, MON_N, MON_C, MON_E, MON_B] + ITEM_PALS + [FX, NPC_H, NPC_S, NPC_K, HERO_S, hexpal(['000000'])]
 assert len(OBJ_PALS) == 16
 
 # ---------------- drawing helpers ----------------
@@ -237,6 +239,41 @@ def mt_town_floor():  # cobbles
         for x in range(off, 16, 4): cv.rect(x, y, x + 2, y + 2, 7 if rng.random() < 0.5 else 6)
     return cv
 
+def mt_cave_floor(var):
+    rng = random.Random(80 + var); cv = Cv(16, 16)
+    noise_fill(cv, 1, [2, 5], 0.22, rng)
+    if var == 1:
+        for _ in range(3):
+            x, y = rng.randrange(1, 14), rng.randrange(1, 14); cv.px(x, y, 9); cv.px(x + 1, y, 8)
+    return cv
+
+def mt_cave_top():
+    rng = random.Random(81); cv = Cv(16, 16)
+    noise_fill(cv, 5, [0, 6, 1], 0.25, rng); return cv
+
+def mt_cave_face():
+    rng = random.Random(82); cv = Cv(16, 16)
+    noise_fill(cv, 6, [5, 7], 0.3, rng)
+    for x in range(0, 16, 5): cv.line(x, 2, x + 2, 13, 5)
+    cv.rect(0, 0, 15, 1, 7); cv.rect(0, 14, 15, 15, 1)
+    cv.px(4, 7, 8); cv.px(11, 9, 9)
+    return cv
+
+def mt_lava():
+    rng = random.Random(83); cv = Cv(16, 16); cv.rect(0, 0, 15, 15, 9)
+    for _ in range(18):
+        x, y = rng.randrange(0, 15), rng.randrange(0, 16); cv.line(x, y, x + rng.randrange(1, 4), y, 8)
+    for _ in range(6): cv.px(rng.randrange(16), rng.randrange(16), 10)
+    return cv
+
+def mt_pool():
+    cv = mt_floor(0); cv.ell(7.5, 7.5, 7, 6.5, 14)
+    cv.line(3, 6, 6, 6, 11); cv.line(8, 10, 11, 10, 11); return cv
+
+def mt_bones():
+    cv = mt_floor(0); cv.line(3, 9, 10, 6, 15); cv.px(2, 8, 15); cv.px(2, 10, 15); cv.px(11, 5, 15); cv.px(11, 7, 15)
+    cv.ell(11.5, 11, 2.2, 2, 15); cv.px(11, 11, 1); cv.px(12, 11, 1); return cv
+
 METATILES = [
     ('VOID', Cv(16, 16)), ('FLOOR0', mt_floor(0)), ('FLOOR1', mt_floor(1)), ('FLOOR2', mt_floor(2)),
     ('WALLTOP', mt_wall_top()), ('WALLFACE', mt_wall_face()), ('WALLTORCH', mt_wall_face(True)),
@@ -244,7 +281,8 @@ METATILES = [
     ('GRASS0', mt_grass(0)), ('GRASS1', mt_grass(1)), ('PATH', mt_path()), ('HOUSE', mt_house()),
     ('WINDOW', mt_window()), ('ROOF', mt_roof()), ('WATER', mt_water()), ('FENCE', mt_fence()),
     ('DOOR', mt_door()), ('MINE', mt_mine_entrance()), ('TREE', mt_tree()), ('BRAZIER', mt_brazier()),
-    ('COBBLE', mt_town_floor()),
+    ('COBBLE', mt_town_floor()), ('CAVE0', mt_cave_floor(0)), ('CAVE1', mt_cave_floor(1)), ('CAVETOP', mt_cave_top()),
+    ('CAVEFACE', mt_cave_face()), ('LAVA', mt_lava()), ('POOL', mt_pool()), ('BONES', mt_bones()),
 ]
 
 # ---------------- UI tiles (font + bars) ----------------
@@ -308,6 +346,7 @@ def hero(kind, facing, step=0, attack=False):
     # torso
     if facing in ('down', 'up'):
         if vang: cv.rect(4, 7, 11, 11, 6); cv.rect(4, 7, 11, 7, 4); cv.rect(4, 11, 11, 11, 8)
+        elif kind == 'S': cv.rect(4, 7, 11, 11, 6); cv.rect(4, 10, 11, 10, 8); cv.rect(5, 7, 6, 11, 7)
         else: cv.rect(4, 7, 11, 12, 6); cv.rect(4, 12, 11, 12, 7); cv.rect(7, 7, 8, 11, 7)
         # arms
         armc = 4 if vang else 6
@@ -335,6 +374,16 @@ def hero(kind, facing, step=0, attack=False):
         cv.rect(1, 8, 4, 12, 5); cv.rect(2, 9, 3, 11, 4); cv.px(2, 10, 12)
     if vang and facing == 'side':
         cv.rect(4, 8, 6, 12, 5); cv.px(5, 10, 12)
+    if kind == 'S':
+        if not attack:
+            if facing == 'down': cv.line(12, 5, 14, 8, 8); cv.line(14, 8, 14, 11, 8); cv.line(14, 11, 12, 14, 8); cv.line(12, 5, 12, 14, 12)
+            elif facing == 'side': cv.line(6, 5, 4, 8, 8); cv.line(4, 8, 4, 11, 8); cv.line(4, 11, 6, 14, 8)
+            else: cv.line(3, 4, 13, 12, 8); cv.rect(10, 5, 12, 9, 9)
+        else:
+            if facing == 'down': cv.line(9, 12, 12, 15, 8); cv.line(12, 15, 15, 12, 8); cv.line(9, 12, 15, 12, 12); cv.line(12, 9, 12, 14, 11)
+            elif facing == 'up': cv.line(9, 3, 12, 0, 8); cv.line(12, 0, 15, 3, 8); cv.line(9, 3, 15, 3, 12)
+            else: cv.line(12, 5, 15, 8, 8); cv.line(15, 8, 15, 10, 8); cv.line(15, 10, 12, 13, 8); cv.line(12, 5, 12, 13, 12); cv.line(9, 9, 15, 9, 11)
+        return cv.outline()
     if not vang and not attack:
         if facing == 'down': cv.line(13, 4, 13, 14, 8); cv.px(13, 3, 12); cv.px(13, 2, 12)
         elif facing == 'side': cv.line(11, 5, 11, 14, 8); cv.px(11, 4, 12)
@@ -355,7 +404,7 @@ def hero(kind, facing, step=0, attack=False):
         else: cv.line(10, 3, 10, 9, 4); cv.line(9, 9, 11, 9, 12)
     return cv.outline()
 
-for k in 'VA':
+for k in 'VAS':
     for f in ('down', 'up', 'side'):
         spr_add(f'HERO{k}_{f}_0', hero(k, f, 0))
         spr_add(f'HERO{k}_{f}_1', hero(k, f, 1))
@@ -434,6 +483,8 @@ ICONS = {
  'I_RING':  ["...ow...", "..otto..", "..oggo..", ".og..go.", ".og..go.", ".oGggGo.", "..oooo..", "........"],
  'I_LIFEP': ["...oo...", "...hh...", "..owwo..", ".orrrro.", ".orwrro.", ".orrrro.", "..orro..", "...oo..."],
  'I_MANAP': ["...oo...", "...hh...", "..owwo..", ".obbbbo.", ".obwbbo.", ".obbbbo.", "..obbo..", "...oo..."],
+ 'I_BOW':   ["...ohh..", "..oh..o.", ".oh...ws", ".h...w.s", ".h..w..s", ".oh.w..s", "..ohw.o.", "...ohh.."],
+ 'I_AMULET':["o......o", ".o....o.", "..o..o..", "...oo...", "..otto..", ".ottwto.", ".otttto.", "..oooo.."],
  'I_SHARD': ["....o...", "...oto..", "..ottwo.", "..ottto.", ".otttto.", ".ottto..", "..oto...", "...o...."],
  'I_GOLD':  ["........", "....oo..", "...ogwo.", "..ogggGo", ".oggGGgo", "ogGggGgo", "oGGGGGGo", ".oooooo."],
 }
@@ -452,6 +503,9 @@ FXS = {
  'FX_MARK':  ["22....22", "2......2", "...33...", "..3443..", "..3443..", "...33...", "2......2", "22....22"],
  'FX_HIT':   ["5..5..5.", ".5.5.5..", "..555...", "5555555.", "..555...", ".5.5.5..", "5..5..5.", "........"],
  'FX_WARD':  ["..6666..", ".67..76.", "67....76", "6......6", "6......6", "67....76", ".67..76.", "..6666.."],
+ 'FX_ARROW': ["........", "........", ".....5..", "999995.5", ".....5..", "........", "........", "........"],
+ 'FX_TRAP':  ["9......9", ".9.55.9.", "..5995..", ".595595.", ".595595.", "..5995..", ".9.55.9.", "9......9"],
+ 'FX_SNARE': ["..6666..", ".6.66.6.", "6..66..6", "66666666", "6..66..6", ".6.66.6.", "..6666..", "........"],
  'FX_SMOKE': ["........", "..99....", ".9aa9...", ".9aa99..", "..99aa9.", "...9aa9.", "....99..", "........"],
 }
 for k, rows in FXS.items(): spr_add(k, fx(rows))
@@ -558,7 +612,7 @@ def emit():
                         if c: sheet.putpixel((xo + tx * 8 + x, yo + ty * 8 + y), pal[c])
         xo += w + 2
         if xo > sheet.width - 34: xo = 0; yo += 34
-    for k, pal in (('V', HERO_V), ('A', HERO_A)):
+    for k, pal in (('V', HERO_V), ('A', HERO_A), ('S', HERO_S)):
         for f in ('down', 'up', 'side'):
             for s in '01A': put(f'HERO{k}_{f}_{s}', 16, 16, pal)
     for m in ('RAT', 'MINER', 'IMP', 'CRAWLER'):
