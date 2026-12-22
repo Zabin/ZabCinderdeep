@@ -3,21 +3,27 @@
   "profile": "careful",
   "cls": 0,
   "seed": 1260,
-  "frames": 18477,
+  "frames": 16749,
+  "start_diff": 0,
+  "campaign": false,
   "match": true
  },
  {
   "profile": "careful",
   "cls": 1,
   "seed": 1277,
-  "frames": 15453,
+  "frames": 57114,
+  "start_diff": 0,
+  "campaign": false,
   "match": true
  },
  {
   "profile": "careful",
   "cls": 2,
   "seed": 1294,
-  "frames": 62334,
+  "frames": 20883,
+  "start_diff": 0,
+  "campaign": false,
   "match": true
  },
  {
@@ -25,62 +31,80 @@
   "cls": 0,
   "seed": 1603,
   "frames": 162000,
+  "start_diff": 0,
+  "campaign": false,
   "match": true
  },
  {
   "profile": "rusher",
   "cls": 1,
   "seed": 1620,
-  "frames": 51759,
+  "frames": 48627,
+  "start_diff": 0,
+  "campaign": false,
   "match": true
  },
  {
   "profile": "rusher",
   "cls": 2,
   "seed": 1637,
-  "frames": 74115,
+  "frames": 69570,
+  "start_diff": 0,
+  "campaign": false,
   "match": true
  },
  {
   "profile": "looter",
   "cls": 0,
   "seed": 1293,
-  "frames": 12555,
+  "frames": 39033,
+  "start_diff": 0,
+  "campaign": false,
   "match": true
  },
  {
   "profile": "looter",
   "cls": 1,
   "seed": 1310,
-  "frames": 39918,
+  "frames": 39090,
+  "start_diff": 0,
+  "campaign": false,
   "match": true
  },
  {
   "profile": "looter",
   "cls": 2,
   "seed": 1327,
-  "frames": 37536,
+  "frames": 33036,
+  "start_diff": 0,
+  "campaign": false,
   "match": true
  },
  {
   "profile": "slow",
   "cls": 0,
   "seed": 1420,
-  "frames": 57885,
+  "frames": 121824,
+  "start_diff": 0,
+  "campaign": false,
   "match": true
  },
  {
   "profile": "slow",
   "cls": 1,
   "seed": 1437,
-  "frames": 84513,
+  "frames": 41166,
+  "start_diff": 0,
+  "campaign": false,
   "match": true
  },
  {
   "profile": "slow",
   "cls": 2,
   "seed": 1454,
-  "frames": 79620,
+  "frames": 51807,
+  "start_diff": 0,
+  "campaign": false,
   "match": true
  },
  {
@@ -88,6 +112,8 @@
   "cls": 0,
   "seed": 1139,
   "frames": 162000,
+  "start_diff": 0,
+  "campaign": false,
   "match": true
  },
  {
@@ -95,6 +121,8 @@
   "cls": 1,
   "seed": 1156,
   "frames": 162000,
+  "start_diff": 0,
+  "campaign": false,
   "match": true
  },
  {
@@ -102,6 +130,278 @@
   "cls": 2,
   "seed": 1173,
   "frames": 162000,
+  "start_diff": 0,
+  "campaign": false,
+  "match": true
+ },
+ {
+  "profile": "careful",
+  "cls": 0,
+  "seed": 1582,
+  "frames": 18177,
+  "start_diff": 1,
+  "campaign": false,
+  "match": true
+ },
+ {
+  "profile": "careful",
+  "cls": 1,
+  "seed": 1599,
+  "frames": 12486,
+  "start_diff": 1,
+  "campaign": false,
+  "match": true
+ },
+ {
+  "profile": "careful",
+  "cls": 2,
+  "seed": 1616,
+  "frames": 31413,
+  "start_diff": 1,
+  "campaign": false,
+  "match": true
+ },
+ {
+  "profile": "looter",
+  "cls": 0,
+  "seed": 1664,
+  "frames": 21387,
+  "start_diff": 1,
+  "campaign": false,
+  "match": true
+ },
+ {
+  "profile": "looter",
+  "cls": 1,
+  "seed": 1681,
+  "frames": 12912,
+  "start_diff": 1,
+  "campaign": false,
+  "match": true
+ },
+ {
+  "profile": "looter",
+  "cls": 2,
+  "seed": 1698,
+  "frames": 20982,
+  "start_diff": 1,
+  "campaign": false,
+  "match": true
+ },
+ {
+  "profile": "slow",
+  "cls": 0,
+  "seed": 1065,
+  "frames": 43725,
+  "start_diff": 1,
+  "campaign": false,
+  "match": true
+ },
+ {
+  "profile": "slow",
+  "cls": 1,
+  "seed": 1082,
+  "frames": 41184,
+  "start_diff": 1,
+  "campaign": false,
+  "match": true
+ },
+ {
+  "profile": "slow",
+  "cls": 2,
+  "seed": 1099,
+  "frames": 36387,
+  "start_diff": 1,
+  "campaign": false,
+  "match": true
+ },
+ {
+  "profile": "rusher",
+  "cls": 0,
+  "seed": 1155,
+  "frames": 16242,
+  "start_diff": 1,
+  "campaign": false,
+  "match": true
+ },
+ {
+  "profile": "rusher",
+  "cls": 1,
+  "seed": 1172,
+  "frames": 21822,
+  "start_diff": 1,
+  "campaign": false,
+  "match": true
+ },
+ {
+  "profile": "rusher",
+  "cls": 2,
+  "seed": 1189,
+  "frames": 19638,
+  "start_diff": 1,
+  "campaign": false,
+  "match": true
+ },
+ {
+  "profile": "careful",
+  "cls": 0,
+  "seed": 1851,
+  "frames": 19608,
+  "start_diff": 2,
+  "campaign": false,
+  "match": true
+ },
+ {
+  "profile": "careful",
+  "cls": 1,
+  "seed": 1868,
+  "frames": 36255,
+  "start_diff": 2,
+  "campaign": false,
+  "match": true
+ },
+ {
+  "profile": "careful",
+  "cls": 2,
+  "seed": 1885,
+  "frames": 15864,
+  "start_diff": 2,
+  "campaign": false,
+  "match": true
+ },
+ {
+  "profile": "looter",
+  "cls": 0,
+  "seed": 1288,
+  "frames": 21102,
+  "start_diff": 2,
+  "campaign": false,
+  "match": true
+ },
+ {
+  "profile": "looter",
+  "cls": 1,
+  "seed": 1305,
+  "frames": 21642,
+  "start_diff": 2,
+  "campaign": false,
+  "match": true
+ },
+ {
+  "profile": "looter",
+  "cls": 2,
+  "seed": 1322,
+  "frames": 16347,
+  "start_diff": 2,
+  "campaign": false,
+  "match": true
+ },
+ {
+  "profile": "slow",
+  "cls": 0,
+  "seed": 1378,
+  "frames": 38292,
+  "start_diff": 2,
+  "campaign": false,
+  "match": true
+ },
+ {
+  "profile": "slow",
+  "cls": 1,
+  "seed": 1395,
+  "frames": 52389,
+  "start_diff": 2,
+  "campaign": false,
+  "match": true
+ },
+ {
+  "profile": "slow",
+  "cls": 2,
+  "seed": 1412,
+  "frames": 46017,
+  "start_diff": 2,
+  "campaign": false,
+  "match": true
+ },
+ {
+  "profile": "rusher",
+  "cls": 0,
+  "seed": 1368,
+  "frames": 15897,
+  "start_diff": 2,
+  "campaign": false,
+  "match": true
+ },
+ {
+  "profile": "rusher",
+  "cls": 1,
+  "seed": 1385,
+  "frames": 9207,
+  "start_diff": 2,
+  "campaign": false,
+  "match": true
+ },
+ {
+  "profile": "rusher",
+  "cls": 2,
+  "seed": 1402,
+  "frames": 17217,
+  "start_diff": 2,
+  "campaign": false,
+  "match": true
+ },
+ {
+  "profile": "careful",
+  "cls": 0,
+  "seed": 1761,
+  "frames": 63942,
+  "start_diff": 0,
+  "campaign": true,
+  "match": true
+ },
+ {
+  "profile": "careful",
+  "cls": 1,
+  "seed": 1778,
+  "frames": 75588,
+  "start_diff": 0,
+  "campaign": true,
+  "match": true
+ },
+ {
+  "profile": "careful",
+  "cls": 2,
+  "seed": 1795,
+  "frames": 175896,
+  "start_diff": 0,
+  "campaign": true,
+  "match": true
+ },
+ {
+  "profile": "looter",
+  "cls": 0,
+  "seed": 1712,
+  "frames": 540000,
+  "start_diff": 0,
+  "campaign": true,
+  "match": true
+ },
+ {
+  "profile": "looter",
+  "cls": 1,
+  "seed": 1729,
+  "frames": 130116,
+  "start_diff": 0,
+  "campaign": true,
+  "match": true
+ },
+ {
+  "profile": "looter",
+  "cls": 2,
+  "seed": 1746,
+  "frames": 406194,
+  "start_diff": 0,
+  "campaign": true,
   "match": true
  }
 ]

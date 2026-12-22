@@ -9,22 +9,25 @@ for line in open(os.path.join(ROOT, 'src', 'art.h')):
     if m and m.group(1) != 'COUNT': MT[m.group(1)] = int(m.group(2))
 SOLID = {MT[n] for n in ('VOID', 'WALLTOP', 'WALLFACE', 'WALLTORCH', 'HOUSE', 'WINDOW', 'ROOF', 'WATER', 'FENCE', 'TREE', 'BRAZIER', 'DOOR', 'CAVETOP', 'CAVEFACE', 'POOL')}
 AVOID = SOLID | {MT['LAVA']}
-BASE_SLOT = [0] * 18 + [1] * 3 + [2] * 3 + [3] * 3 + [4] * 3 + [5] * 3 + [6] * 3
-CASTER_BASES = {3, 4, 9, 10, 15, 16}
-BOW_BASES = {5, 11, 17}
-BASE_TIER = [1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 3, 3, 3, 3, 3, 3] + [1, 2, 3] * 6
-SKILL_COST = {0: [2, 3, 5, 0, 6, 6, 4, 6, 8], 1: [2, 5, 8, 0, 6, 4, 5, 6, 12], 2: [1, 4, 8, 4, 5, 8, 0, 0, 5]}
-SKILL_REQ = [1, 4, 8] * 3
-PASSIVE = {0: {3}, 1: {3}, 2: {6, 7}}
+BASE_SLOT = [0] * 18 + [1] * 3 + [2] * 3 + [3] * 3 + [4] * 3 + [5] * 3 + [6] * 3 + [0] * 5 + [1, 2, 3, 4, 5, 6]
+CASTER_BASES = {3, 4, 9, 10, 15, 16, 38, 39}
+BOW_BASES = {5, 11, 17, 40}
+BASE_TIER = [1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 3, 3, 3, 3, 3, 3] + [1, 2, 3] * 6 + [4] * 11
+NSKILL = 12
+SKILL_COST = {0: [2, 3, 5, 0, 6, 6, 4, 6, 8, 7, 0, 10], 1: [2, 5, 8, 0, 6, 4, 5, 6, 12, 0, 8, 16], 2: [1, 4, 8, 4, 5, 8, 0, 0, 5, 4, 8, 9]}
+SKILL_REQ = [1, 4, 8] * 3 + [12, 16, 20]
+PASSIVE = {0: {3, 10}, 1: {3, 9}, 2: {6, 7}}
 # which learned skills go on B (main attack) and R (situational)
 BEST_B = {0: {0, 8}, 1: {0, 8}, 2: {0, 2}}
-BEST_R = {0: {7, 1}, 1: {7, 1}, 2: {1, 3}}
-# skill plans (order of points) per class
-SKILL_PLAN = {0: [0, 3, 6, 1, 7, 0, 7, 2, 2, 8, 2, 8, 3, 4], 1: [0, 3, 6, 1, 7, 7, 2, 8, 8, 2, 1, 3, 4, 5],
-              2: [0, 6, 1, 7, 3, 1, 2, 2, 6, 7, 2, 1, 0, 8]}
-PLAYER_EQUIP, PLAYER_BAG = 122, 206
+BEST_R = {0: {7, 1, 9, 11}, 1: {7, 1, 10, 11}, 2: {1, 3, 10, 11}}
+# skill plans (order of points) per class; the fourth tree opens at level 12
+SKILL_PLAN = {0: [0, 3, 6, 1, 7, 0, 7, 2, 2, 8, 2, 9, 8, 10, 3, 11, 10, 11, 8, 11, 4],
+              1: [0, 3, 6, 1, 7, 7, 2, 8, 8, 9, 2, 10, 9, 11, 1, 11, 9, 11, 3, 4],
+              2: [0, 6, 1, 7, 3, 1, 2, 2, 6, 9, 7, 10, 2, 11, 10, 11, 1, 11, 0, 8]}
+HIDDEN = 64
+PLAYER_EQUIP, PLAYER_BAG = 126, 210
 NSLOT = 7
-GK = dict(ITEM=0, GOLD=1, LIFEPOT=2, MANAPOT=3, SHARD=4, CHEST=5, PORTAL=6)
+GK = dict(ITEM=0, GOLD=1, LIFEPOT=2, MANAPOT=3, SHARD=4, CHEST=5, PORTAL=6, EXIT=7)
 TOWN = dict(healer=(6, 6), smith=(23, 6), stash=(7, 14), waystone=(14, 8), mine=(14, 20), portal=(16, 9), start=(14, 11))
 
 def bfs(cells, w, h, start, goals, limit=6000, avoid=None):
@@ -62,11 +65,16 @@ class Bot:
 
     # ---------- state helpers ----------
     def load_map(self, hk):
-        key = (hk['mode'], hk['floor'], hk['map_addr'], hk['stairs_x'], hk['entry_x'], hk['seed'], hk['town_visits'], hk['deaths'])
+        key = (hk['mode'], hk['floor'], hk['map_addr'], hk['stairs_x'], hk['entry_x'], hk['seed'], hk['town_visits'], hk['deaths'], hk['waystones'], hk['difficulty'])
         if key != self.mapkey or self.cells is None:
             self.cells, self.w, self.h = self.e.map_cells(hk); self.mapkey = key; self.path = []; self.goal = None
             if hk['mode_name'] == 'town' and self.w == 30:  # walk around the waystone unless it is the goal
                 c = bytearray(self.cells); c[8 * self.w + 14] = MT['VOID']; self.cells = bytes(c)
+            if hk['mode_name'] == 'dungeon' and hk['waystones'] & (1 << hk['floor']):  # and around awakened waystones in the mine, which open the travel menu
+                c = bytearray(self.cells)
+                for i, v in enumerate(c):
+                    if v == MT['WAYSTONE']: c[i] = MT['VOID']
+                self.cells = bytes(c)
             if hk['mode_name'] == 'dungeon' and hk['floor'] == 1 and 0 <= hk['entry_y'] * self.w + hk['entry_x'] < len(self.cells):  # the floor 1 ladder leads back to town
                 c = bytearray(self.cells); c[hk['entry_y'] * self.w + hk['entry_x']] = MT['VOID']; self.cells = bytes(c)
             self.floor_frames = 0
@@ -131,11 +139,11 @@ class Bot:
             elif g['kind'] == GK['LIFEPOT'] and hk['lifepots'] < 6: want.append(g)
             elif g['kind'] == GK['MANAPOT'] and hk['manapots'] < 6: want.append(g)
             elif g['kind'] == GK['SHARD'] and hk['shards'] < 9: want.append(g)
-            elif g['kind'] == GK['PORTAL'] and hk['act_clears'] and hk['floor'] == 5: want.append(g)
+            elif g['kind'] == GK['EXIT']: want.append(g)
         if want:
             want.sort(key=lambda g: abs(g['x'] - hk['px']) + abs(g['y'] - hk['py']))
             g = want[0]
-            if abs(g['x'] - hk['px']) + abs(g['y'] - hk['py']) < (400 if self.clears else 120) or g['kind'] == GK['PORTAL']:
+            if abs(g['x'] - hk['px']) + abs(g['y'] - hk['py']) < (400 if self.clears else 120) or g['kind'] == GK['EXIT']:
                 return dict(kind='ground', x=g['x'], y=g['y'], gk=g['kind'], ttl=200)
         if self.clears and mons and self.floor_frames < 60 * 150 and self.tick >= getattr(self, 'ignore_until', 0):
             return dict(kind='hunt', ttl=60)
@@ -151,7 +159,7 @@ class Bot:
         self.queue((KEY[key], hold), (0, gap))
 
     def spend_skill(self, hk):
-        sk = [hk['s%d' % i] for i in range(9)]
+        sk = [hk['s%d' % i] for i in range(NSKILL)]
         plan = SKILL_PLAN[self.cls]
         need = collections.Counter(); target = None
         for s in plan:
@@ -161,7 +169,7 @@ class Bot:
             if hk['level'] >= req and sk[s] < 5 and (s % 3 == 0 or sk[s - 1] > 0):
                 target = s; break
         if target is None:
-            for s in range(9):
+            for s in range(NSKILL):
                 if hk['level'] >= SKILL_REQ[s] and sk[s] < 5 and (s % 3 == 0 or sk[s - 1] > 0): target = s; break
         if target is None: return False
         self.tap('START'); self.tap('R'); self.tap('R')
@@ -223,6 +231,8 @@ class Bot:
         return k
 
     def handle_menu(self, hk):
+        if hk['menu_name'] == 'waystone' and hk['mode_name'] == 'dungeon':  # stepped on one by accident: stay
+            self.tap('B'); return
         if hk['menu_name'] == 'waystone':
             # choose the deepest waystone (list: 1, [2], [4], [town])
             n = 1 + bool(hk['waystones'] & 4) + bool(hk['waystones'] & 16)
@@ -247,7 +257,7 @@ class Careful(Bot):
             for _ in range(self.cls): self.tap('RIGHT', 2, 4)
             self.tap('A', 2, 4); return 0
         if m == 'dead': self.portal_open = False; self.town_plan = None; return KEY['A'] if hk['frame'] % 8 < 4 else 0
-        if m == 'victory': return KEY['A'] if hk['frame'] % 8 < 4 else 0
+        if m == 'victory': self.portal_open = False; self.town_plan = None; return KEY['A'] if hk['frame'] % 8 < 4 else 0
         if hk['menu_name'] != 'none': self.handle_menu(hk); return 0
         self.load_map(hk)
         pos = (hk['px'], hk['py'])
@@ -280,7 +290,7 @@ class Careful(Bot):
             self.potion_cd = 20; return KEY['L']
         if self.cls in (1, 2) and hk['mp'] < 6 and hk['manapots'] and hk['hp'] >= hk['hpmax'] and not self.potion_cd:
             self.potion_cd = 20; return KEY['L']
-        mons = self.e.monsters(hk)
+        mons = [mm for mm in self.e.monsters(hk) if not mm['flags'] & HIDDEN]  # burrowed lurkers cannot be hit
         near = [(abs(mm['x'] - px) + abs(mm['y'] - 6 - py), mm) for mm in mons]
         near.sort(key=lambda t: t[0])
         threat = [mm for d, mm in near if d < 100]
@@ -310,6 +320,9 @@ class Careful(Bot):
             tx, ty = t['x'], t['y'] - 6
             big = t['type'] == 4
             reach = 26 if big else 16
+            if t['type'] == 7 and t['state'] == 4 and d < 90 and self.dodges:  # a brute winding up a charge: step out of its line
+                sx, sy = (0, 1) if abs(tx - px) > abs(ty - py) else (1, 0)
+                return self.steer(hk, hk['px'] + sx * 24, hk['py'] + sy * 24)
             if big and t['state'] == 2 and d < 48 and self.dodges:  # the boss flashes before a slam: step back
                 sx = -1 if tx > px else 1
                 sy = -1 if ty > py else 1

@@ -24,7 +24,16 @@ static const Base BASES[] = {
     {"COPPER RING", SLOT_RING, K_JEWEL, 1, SPR_I_RING, 0, 0, 0},        {"SILVER RING", SLOT_RING, K_JEWEL, 2, SPR_I_RING, 0, 0, 0},
     {"GOLD RING", SLOT_RING, K_JEWEL, 3, SPR_I_RING, 0, 0, 0},          {"BONE CHARM", SLOT_AMULET, K_JEWEL, 1, SPR_I_AMULET, 0, 0, 0},
     {"EMBER AMULET", SLOT_AMULET, K_JEWEL, 2, SPR_I_AMULET, 0, 0, 0},   {"KILN HEART", SLOT_AMULET, K_JEWEL, 3, SPR_I_AMULET, 0, 0, 0},
+    // tier 4: found on Veteran and Inferno
+    {"CINDER BLADE", SLOT_WEAPON, K_MELEE, 4, SPR_I_SWORD, 15, 25, 0},  {"MAGMA MAUL", SLOT_WEAPON, K_MELEE, 4, SPR_I_MACE, 16, 30, 0},
+    {"PYRE STAFF", SLOT_WEAPON, K_CASTER, 4, SPR_I_STAFF, 9, 17, 50},   {"SOOT WAND", SLOT_WEAPON, K_CASTER, 4, SPR_I_WAND, 6, 12, 55},
+    {"ASHEN BOW", SLOT_WEAPON, K_BOW, 4, SPR_I_BOW, 10, 21, 0},         {"WARDEN HELM", SLOT_HELM, K_ARMOR, 4, SPR_I_HELM, 14, 0, 0},
+    {"KILN PLATE", SLOT_BODY, K_ARMOR, 4, SPR_I_BODY, 28, 0, 0},        {"DEEP GAUNTLETS", SLOT_GLOVES, K_ARMOR, 4, SPR_I_GLOVES, 10, 0, 0},
+    {"LAVA TREADS", SLOT_BOOTS, K_ARMOR, 4, SPR_I_BOOTS, 10, 0, 0},     {"OBSIDIAN RING", SLOT_RING, K_JEWEL, 4, SPR_I_RING, 0, 0, 0},
+    {"WARDEN SEAL", SLOT_AMULET, K_JEWEL, 4, SPR_I_AMULET, 0, 0, 0},
 };
+// items found deeper than floor 5 of Normal grow stronger: base damage, armour and affixes scale with item level
+static int ilvl_scale(const Item *it) { return (it->rarity != RAR_RELIC && it->ilvl > 5) ? 100 + 8 * (it->ilvl - 5) : 100; }
 const u8 BASE_COUNT = sizeof(BASES) / sizeof(BASES[0]);
 
 enum { A_FIRE, A_ATKSPD, A_LIFE, A_ARMOR, A_DMGPCT, A_MANA, A_SPELL, A_MOVE, A_GOLD, A_MF, A_CRIT, A_STUN,
@@ -71,7 +80,7 @@ static const char *const RARE_A[8] = {"ASH", "GLOOM", "DREAD", "EMBER", "IRON", 
 static const char *const RARE_B[8] = {"FANG", "GUARD", "CROWN", "GRIP", "STRIDE", "LOOP", "BITE", "SHELL"};
 
 int item_kind(const Item *it) { return it->base < BASE_COUNT ? BASES[it->base].kind : -1; }
-static const u8 PASSIVE[CLS_COUNT][NSKILL] = {{0, 0, 0, 1, 0, 0, 0, 0, 0}, {0, 0, 0, 1, 0, 0, 0, 0, 0}, {0, 0, 0, 0, 0, 0, 1, 1, 0}};
+static const u8 PASSIVE[CLS_COUNT][NSKILL] = {{0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 1, 0}, {0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0, 0}, {0, 0, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0}};
 int skill_is_passive(int s) { return s >= 0 && s < NSKILL && PASSIVE[pl.cls][s]; }
 int skill_level(int s) { return (s >= 0 && s < NSKILL && pl.skill[s]) ? pl.skill[s] + pl.allskills : 0; }
 
@@ -115,7 +124,7 @@ void item_roll(Item *it, int ilvl, int rarity) {
         return;
     }
     // pick a base appropriate to item level: the highest tier allowed is most likely
-    int maxt = ilvl <= 2 ? 1 : ilvl <= 4 ? 2 : 3;
+    int maxt = ilvl <= 2 ? 1 : ilvl <= 4 ? 2 : ilvl <= 8 ? 3 : 4;
     int b;
     for (int tries = 0; ; tries++) {
         b = rndr(0, BASE_COUNT - 1);
@@ -144,7 +153,9 @@ void item_roll(Item *it, int ilvl, int rarity) {
             }
             if (a < A_FIRST_SUFFIX) haspre = 1; else hassuf = 1;
             it->aff[it->naff] = a;
-            it->val[it->naff] = rndr(AFF_RANGE[a][tier][0], AFF_RANGE[a][tier][1]);
+            int v = rndr(AFF_RANGE[a][tier][0], AFF_RANGE[a][tier][1]);
+            if (a != A_SKILLS && ilvl > 5) { v = v * (100 + 8 * (ilvl - 5)) / 100; if (v > 255) v = 255; }
+            it->val[it->naff] = v;
             it->naff++;
             break;
         }
@@ -154,7 +165,13 @@ void item_roll(Item *it, int ilvl, int rarity) {
 
 static void cat(char *d, const char *s) { while (*d) d++; while (*s) *d++ = *s++; *d = 0; }
 
-void item_name(const Item *it, char *out) {
+static void item_name_full(const Item *it, char *out);
+void item_name(const Item *it, char *out) {   // at most 29 characters so it fits the screen and callers' buffers
+    char full[64]; item_name_full(it, full);
+    int i = 0; for (; i < 29 && full[i]; i++) out[i] = full[i];
+    out[i] = 0;
+}
+static void item_name_full(const Item *it, char *out) {
     out[0] = 0;
     if (it->rarity == RAR_RELIC) { cat(out, RELICS[it->ilvl].name); return; }
     if (it->rarity == RAR_RARE) {
@@ -185,11 +202,11 @@ void item_desc(const Item *it, int line, char *out) {
     const Base *b = &BASES[it->base];
     if (line == 0) {
         if (b->slot == SLOT_WEAPON) {
-            cat(out, "DAMAGE "); num_to_str(b->a, n); cat(out, n); cat(out, "-"); num_to_str(b->b, n); cat(out, n);
+            cat(out, "DAMAGE "); num_to_str(b->a * ilvl_scale(it) / 100, n); cat(out, n); cat(out, "-"); num_to_str(b->b * ilvl_scale(it) / 100, n); cat(out, n);
             if (b->spell) { cat(out, " SPELL+"); num_to_str(b->spell, n); cat(out, n); cat(out, "%"); }
         } else if (b->slot == SLOT_RING) { cat(out, "RING"); }
         else if (b->slot == SLOT_AMULET) { cat(out, "AMULET"); }
-        else { cat(out, "ARMOR "); num_to_str(b->a, n); cat(out, n); }
+        else { cat(out, "ARMOR "); num_to_str(b->a * ilvl_scale(it) / 100, n); cat(out, n); }
         return;
     }
     int i = line - 1;
@@ -216,8 +233,9 @@ void player_recalc(void) {
         Item *it = &pl.equip[s];
         if (it->base >= BASE_COUNT) continue;
         const Base *b = &BASES[it->base];
-        if (s == SLOT_WEAPON) { wlo = b->a; whi = b->b; spell += b->spell; }
-        else if (s != SLOT_RING) armor += b->a;
+        int sc = ilvl_scale(it);
+        if (s == SLOT_WEAPON) { wlo = b->a * sc / 100; whi = b->b * sc / 100; spell += b->spell; }
+        else if (s != SLOT_RING) armor += b->a * sc / 100;
         for (int i = 0; i < it->naff; i++) add[it->aff[i]] += it->val[i];
     }
     int might = pl.might + add[A_MIGHT], agi = pl.agi + add[A_AGI], will = pl.will + add[A_WILL], vig = pl.vig + add[A_VIG];
@@ -225,18 +243,20 @@ void player_recalc(void) {
     pl.allskills = add[A_SKILLS];
     static const u8 HPB[3] = {50, 42, 46}, HPL[3] = {6, 5, 5}, MPB[3] = {12, 24, 16}, MPL[3] = {1, 3, 2};
     pl.hpmax = HPB[c] + vig * 4 + pl.level * HPL[c] + add[A_LIFE];
+    if (c == CLS_VANGUARD) pl.hpmax += pl.hpmax * skill_level(10) * 6 / 100;  // Iron Will
     pl.mpmax = MPB[c] + will * 2 + pl.level * MPL[c] + add[A_MANA] + (c == CLS_ASHCALLER ? skill_level(3) * 5 : 0);
     pl.dmg_pct = 100 + add[A_DMGPCT] + (c == CLS_VANGUARD ? might * 3 : c == CLS_STALKER ? agi * 3 : will * 2) + (pl.rally ? 10 : 0);
-    pl.spell_pct = 100 + spell + add[A_SPELL] + will * 3;
+    pl.spell_pct = 100 + spell + add[A_SPELL] + will * 3 + (c == CLS_ASHCALLER ? skill_level(9) * 10 : 0);  // Kiln Heart
     pl.dlo = wlo; pl.dhi = whi;
     pl.firedmg_lo = add[A_FIRE] / 2 + (add[A_FIRE] ? 1 : 0); pl.firedmg_hi = add[A_FIRE];
     pl.armor = armor + add[A_ARMOR] + agi / 2;
-    if (c == CLS_VANGUARD) pl.armor += pl.armor * skill_level(3) * 15 / 100 + skill_level(3) * 3;
+    if (c == CLS_VANGUARD) pl.armor += pl.armor * skill_level(3) * 15 / 100 + skill_level(3) * 3 + skill_level(10) * 2;
     pl.atkspd = add[A_ATKSPD] + agi;
     pl.movespd = add[A_MOVE];
     pl.leech = add[A_LEECH]; pl.mending = add[A_MEND]; pl.thorns = add[A_THORNS];
     pl.focus = add[A_FOCUS] + (c == CLS_ASHCALLER ? skill_level(3) : 0);
-    pl.warding = add[A_WARD]; pl.fireres = add[A_FIRERES] > 75 ? 75 : add[A_FIRERES];
+    static const s8 RES_PENALTY[NDIFF] = {0, 20, 40};  // harder difficulties burn hotter
+    pl.warding = add[A_WARD]; pl.fireres = (add[A_FIRERES] > 75 ? 75 : add[A_FIRERES]) - RES_PENALTY[difficulty];
     pl.gold_pct = add[A_GOLD]; pl.mf_pct = add[A_MF];
     pl.dodge = agi / 2 > 25 ? 25 : agi / 2;
     if (c == CLS_STALKER) { pl.dodge += skill_level(7) * 4; if (pl.dodge > 40) pl.dodge = 40; }

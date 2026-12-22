@@ -30,6 +30,16 @@
   {
    "floor": 1,
    "level": 1,
+   "cls": "vanguard",
+   "monster": "bat",
+   "hp": 6,
+   "basic_hits": 2,
+   "skill_hits": 1,
+   "champ_skill_hits": 2
+  },
+  {
+   "floor": 1,
+   "level": 1,
    "cls": "ashcaller",
    "monster": "rat",
    "hp": 7,
@@ -50,6 +60,16 @@
   {
    "floor": 1,
    "level": 1,
+   "cls": "ashcaller",
+   "monster": "bat",
+   "hp": 6,
+   "basic_hits": 2,
+   "skill_hits": 1,
+   "champ_skill_hits": 2
+  },
+  {
+   "floor": 1,
+   "level": 1,
    "cls": "stalker",
    "monster": "rat",
    "hp": 7,
@@ -66,6 +86,16 @@
    "basic_hits": 4,
    "skill_hits": 3,
    "champ_skill_hits": 7
+  },
+  {
+   "floor": 1,
+   "level": 1,
+   "cls": "stalker",
+   "monster": "bat",
+   "hp": 6,
+   "basic_hits": 2,
+   "skill_hits": 1,
+   "champ_skill_hits": 2
   },
   {
    "floor": 2,
@@ -100,6 +130,26 @@
   {
    "floor": 2,
    "level": 3,
+   "cls": "vanguard",
+   "monster": "bat",
+   "hp": 8,
+   "basic_hits": 2,
+   "skill_hits": 1,
+   "champ_skill_hits": 3
+  },
+  {
+   "floor": 2,
+   "level": 3,
+   "cls": "vanguard",
+   "monster": "lurker",
+   "hp": 31,
+   "basic_hits": 5,
+   "skill_hits": 4,
+   "champ_skill_hits": 9
+  },
+  {
+   "floor": 2,
+   "level": 3,
    "cls": "ashcaller",
    "monster": "rat",
    "hp": 10,
@@ -130,6 +180,26 @@
   {
    "floor": 2,
    "level": 3,
+   "cls": "ashcaller",
+   "monster": "bat",
+   "hp": 8,
+   "basic_hits": 3,
+   "skill_hits": 1,
+   "champ_skill_hits": 2
+  },
+  {
+   "floor": 2,
+   "level": 3,
+   "cls": "ashcaller",
+   "monster": "lurker",
+   "hp": 31,
+   "basic_hits": 10,
+   "skill_hits": 2,
+   "champ_skill_hits": 5
+  },
+  {
+   "floor": 2,
+   "level": 3,
    "cls": "stalker",
    "monster": "rat",
    "hp": 10,
@@ -156,6 +226,26 @@
    "basic_hits": 3,
    "skill_hits": 2,
    "champ_skill_hits": 5
+  },
+  {
+   "floor": 2,
+   "level": 3,
+   "cls": "stalker",
+   "monster": "bat",
+   "hp": 8,
+   "basic_hits": 2,
+   "skill_hits": 1,
+   "champ_skill_hits": 3
+  },
+  {
+   "floor": 2,
+   "level": 3,
+   "cls": "stalker",
+   "monster": "lurker",
+   "hp": 31,
+   "basic_hits": 6,
+   "skill_hits": 4,
+   "champ_skill_hits": 8
   },
   {
    "floor": 3,
@@ -191,11 +281,31 @@
    "floor": 3,
    "level": 5,
    "cls": "vanguard",
-   "monster": "rat",
-   "hp": 13,
-   "basic_hits": 1,
-   "skill_hits": 1,
-   "champ_skill_hits": 2
+   "monster": "shaman",
+   "hp": 30,
+   "basic_hits": 3,
+   "skill_hits": 2,
+   "champ_skill_hits": 4
+  },
+  {
+   "floor": 3,
+   "level": 5,
+   "cls": "vanguard",
+   "monster": "lurker",
+   "hp": 41,
+   "basic_hits": 4,
+   "skill_hits": 2,
+   "champ_skill_hits": 5
+  },
+  {
+   "floor": 3,
+   "level": 5,
+   "cls": "vanguard",
+   "monster": "spitter",
+   "hp": 34,
+   "basic_hits": 3,
+   "skill_hits": 2,
+   "champ_skill_hits": 5
   },
   {
    "floor": 3,
@@ -231,11 +341,31 @@
    "floor": 3,
    "level": 5,
    "cls": "ashcaller",
-   "monster": "rat",
-   "hp": 13,
-   "basic_hits": 3,
-   "skill_hits": 1,
-   "champ_skill_hits": 2
+   "monster": "shaman",
+   "hp": 30,
+   "basic_hits": 6,
+   "skill_hits": 2,
+   "champ_skill_hits": 5
+  },
+  {
+   "floor": 3,
+   "level": 5,
+   "cls": "ashcaller",
+   "monster": "lurker",
+   "hp": 41,
+   "basic_hits": 8,
+   "skill_hits": 3,
+   "champ_skill_hits": 6
+  },
+  {
+   "floor": 3,
+   "level": 5,
+   "cls": "ashcaller",
+   "monster": "spitter",
+   "hp": 34,
+   "basic_hits": 7,
+   "skill_hits": 2,
+   "champ_skill_hits": 5
   },
   {
    "floor": 3,
@@ -271,11 +401,31 @@
    "floor": 3,
    "level": 5,
    "cls": "stalker",
-   "monster": "rat",
-   "hp": 13,
-   "basic_hits": 2,
-   "skill_hits": 1,
-   "champ_skill_hits": 2
+   "monster": "shaman",
+   "hp": 30,
+   "basic_hits": 3,
+   "skill_hits": 2,
+   "champ_skill_hits": 4
+  },
+  {
+   "floor": 3,
+   "level": 5,
+   "cls": "stalker",
+   "monster": "lurker",
+   "hp": 41,
+   "basic_hits": 4,
+   "skill_hits": 3,
+   "champ_skill_hits": 6
+  },
+  {
+   "floor": 3,
+   "level": 5,
+   "cls": "stalker",
+   "monster": "spitter",
+   "hp": 34,
+   "basic_hits": 3,
+   "skill_hits": 2,
+   "champ_skill_hits": 5
   },
   {
    "floor": 4,
@@ -301,11 +451,31 @@
    "floor": 4,
    "level": 7,
    "cls": "vanguard",
-   "monster": "miner",
-   "hp": 47,
-   "basic_hits": 4,
-   "skill_hits": 3,
-   "champ_skill_hits": 6
+   "monster": "brute",
+   "hp": 112,
+   "basic_hits": 8,
+   "skill_hits": 5,
+   "champ_skill_hits": 13
+  },
+  {
+   "floor": 4,
+   "level": 7,
+   "cls": "vanguard",
+   "monster": "shaman",
+   "hp": 37,
+   "basic_hits": 3,
+   "skill_hits": 2,
+   "champ_skill_hits": 5
+  },
+  {
+   "floor": 4,
+   "level": 7,
+   "cls": "vanguard",
+   "monster": "spitter",
+   "hp": 42,
+   "basic_hits": 3,
+   "skill_hits": 2,
+   "champ_skill_hits": 5
   },
   {
    "floor": 4,
@@ -331,9 +501,29 @@
    "floor": 4,
    "level": 7,
    "cls": "ashcaller",
-   "monster": "miner",
-   "hp": 47,
-   "basic_hits": 9,
+   "monster": "brute",
+   "hp": 112,
+   "basic_hits": 20,
+   "skill_hits": 5,
+   "champ_skill_hits": 12
+  },
+  {
+   "floor": 4,
+   "level": 7,
+   "cls": "ashcaller",
+   "monster": "shaman",
+   "hp": 37,
+   "basic_hits": 7,
+   "skill_hits": 2,
+   "champ_skill_hits": 4
+  },
+  {
+   "floor": 4,
+   "level": 7,
+   "cls": "ashcaller",
+   "monster": "spitter",
+   "hp": 42,
+   "basic_hits": 8,
    "skill_hits": 2,
    "champ_skill_hits": 5
   },
@@ -361,17 +551,37 @@
    "floor": 4,
    "level": 7,
    "cls": "stalker",
-   "monster": "miner",
-   "hp": 47,
+   "monster": "brute",
+   "hp": 112,
+   "basic_hits": 9,
+   "skill_hits": 5,
+   "champ_skill_hits": 12
+  },
+  {
+   "floor": 4,
+   "level": 7,
+   "cls": "stalker",
+   "monster": "shaman",
+   "hp": 37,
+   "basic_hits": 3,
+   "skill_hits": 2,
+   "champ_skill_hits": 4
+  },
+  {
+   "floor": 4,
+   "level": 7,
+   "cls": "stalker",
+   "monster": "spitter",
+   "hp": 42,
    "basic_hits": 4,
-   "skill_hits": 3,
-   "champ_skill_hits": 6
+   "skill_hits": 2,
+   "champ_skill_hits": 5
   }
  ],
  "boss_seconds": {
-  "vanguard": 40,
-  "ashcaller": 37,
-  "stalker": 24
+  "vanguard": 36,
+  "ashcaller": 34,
+  "stalker": 22
  },
  "loot": {
   "mean": [
@@ -384,5 +594,753 @@
   "magic_plus_median": 18,
   "magic_plus_p90": 23,
   "relics_per_run": 0.361
- }
+ },
+ "difficulty_levels": {
+  "normal": {
+   "1": 1,
+   "4": 7,
+   "5": 10
+  },
+  "veteran": {
+   "1": 11,
+   "4": 15,
+   "5": 18
+  },
+  "inferno": {
+   "1": 19,
+   "4": 23,
+   "5": 26
+  }
+ },
+ "difficulty": [
+  {
+   "difficulty": "normal",
+   "floor": 1,
+   "level": 1,
+   "cls": "vanguard",
+   "monster": "rat",
+   "hp": 7,
+   "seconds_to_kill": 0.25
+  },
+  {
+   "difficulty": "normal",
+   "floor": 1,
+   "level": 1,
+   "cls": "vanguard",
+   "monster": "miner",
+   "hp": 20,
+   "seconds_to_kill": 0.73
+  },
+  {
+   "difficulty": "normal",
+   "floor": 1,
+   "level": 1,
+   "cls": "vanguard",
+   "monster": "bat",
+   "hp": 6,
+   "seconds_to_kill": 0.22
+  },
+  {
+   "difficulty": "normal",
+   "floor": 1,
+   "level": 1,
+   "cls": "ashcaller",
+   "monster": "rat",
+   "hp": 7,
+   "seconds_to_kill": 0.23
+  },
+  {
+   "difficulty": "normal",
+   "floor": 1,
+   "level": 1,
+   "cls": "ashcaller",
+   "monster": "miner",
+   "hp": 20,
+   "seconds_to_kill": 0.65
+  },
+  {
+   "difficulty": "normal",
+   "floor": 1,
+   "level": 1,
+   "cls": "ashcaller",
+   "monster": "bat",
+   "hp": 6,
+   "seconds_to_kill": 0.2
+  },
+  {
+   "difficulty": "normal",
+   "floor": 1,
+   "level": 1,
+   "cls": "stalker",
+   "monster": "rat",
+   "hp": 7,
+   "seconds_to_kill": 0.14
+  },
+  {
+   "difficulty": "normal",
+   "floor": 1,
+   "level": 1,
+   "cls": "stalker",
+   "monster": "miner",
+   "hp": 20,
+   "seconds_to_kill": 0.4
+  },
+  {
+   "difficulty": "normal",
+   "floor": 1,
+   "level": 1,
+   "cls": "stalker",
+   "monster": "bat",
+   "hp": 6,
+   "seconds_to_kill": 0.12
+  },
+  {
+   "difficulty": "normal",
+   "floor": 4,
+   "level": 7,
+   "cls": "vanguard",
+   "monster": "imp",
+   "hp": 28,
+   "seconds_to_kill": 0.34
+  },
+  {
+   "difficulty": "normal",
+   "floor": 4,
+   "level": 7,
+   "cls": "vanguard",
+   "monster": "crawler",
+   "hp": 94,
+   "seconds_to_kill": 1.15
+  },
+  {
+   "difficulty": "normal",
+   "floor": 4,
+   "level": 7,
+   "cls": "vanguard",
+   "monster": "brute",
+   "hp": 113,
+   "seconds_to_kill": 1.38
+  },
+  {
+   "difficulty": "normal",
+   "floor": 4,
+   "level": 7,
+   "cls": "vanguard",
+   "monster": "shaman",
+   "hp": 38,
+   "seconds_to_kill": 0.46
+  },
+  {
+   "difficulty": "normal",
+   "floor": 4,
+   "level": 7,
+   "cls": "vanguard",
+   "monster": "spitter",
+   "hp": 42,
+   "seconds_to_kill": 0.52
+  },
+  {
+   "difficulty": "normal",
+   "floor": 4,
+   "level": 7,
+   "cls": "ashcaller",
+   "monster": "imp",
+   "hp": 28,
+   "seconds_to_kill": 0.39
+  },
+  {
+   "difficulty": "normal",
+   "floor": 4,
+   "level": 7,
+   "cls": "ashcaller",
+   "monster": "crawler",
+   "hp": 94,
+   "seconds_to_kill": 1.31
+  },
+  {
+   "difficulty": "normal",
+   "floor": 4,
+   "level": 7,
+   "cls": "ashcaller",
+   "monster": "brute",
+   "hp": 113,
+   "seconds_to_kill": 1.57
+  },
+  {
+   "difficulty": "normal",
+   "floor": 4,
+   "level": 7,
+   "cls": "ashcaller",
+   "monster": "shaman",
+   "hp": 38,
+   "seconds_to_kill": 0.52
+  },
+  {
+   "difficulty": "normal",
+   "floor": 4,
+   "level": 7,
+   "cls": "ashcaller",
+   "monster": "spitter",
+   "hp": 42,
+   "seconds_to_kill": 0.59
+  },
+  {
+   "difficulty": "normal",
+   "floor": 4,
+   "level": 7,
+   "cls": "stalker",
+   "monster": "imp",
+   "hp": 28,
+   "seconds_to_kill": 0.21
+  },
+  {
+   "difficulty": "normal",
+   "floor": 4,
+   "level": 7,
+   "cls": "stalker",
+   "monster": "crawler",
+   "hp": 94,
+   "seconds_to_kill": 0.7
+  },
+  {
+   "difficulty": "normal",
+   "floor": 4,
+   "level": 7,
+   "cls": "stalker",
+   "monster": "brute",
+   "hp": 113,
+   "seconds_to_kill": 0.84
+  },
+  {
+   "difficulty": "normal",
+   "floor": 4,
+   "level": 7,
+   "cls": "stalker",
+   "monster": "shaman",
+   "hp": 38,
+   "seconds_to_kill": 0.28
+  },
+  {
+   "difficulty": "normal",
+   "floor": 4,
+   "level": 7,
+   "cls": "stalker",
+   "monster": "spitter",
+   "hp": 42,
+   "seconds_to_kill": 0.32
+  },
+  {
+   "difficulty": "normal",
+   "floor": 5,
+   "level": 10,
+   "cls": "vanguard",
+   "monster": "warden",
+   "hp": 2000,
+   "seconds_to_kill": 21
+  },
+  {
+   "difficulty": "normal",
+   "floor": 5,
+   "level": 10,
+   "cls": "ashcaller",
+   "monster": "warden",
+   "hp": 2000,
+   "seconds_to_kill": 33
+  },
+  {
+   "difficulty": "normal",
+   "floor": 5,
+   "level": 10,
+   "cls": "stalker",
+   "monster": "warden",
+   "hp": 2000,
+   "seconds_to_kill": 13
+  },
+  {
+   "difficulty": "veteran",
+   "floor": 1,
+   "level": 11,
+   "cls": "vanguard",
+   "monster": "rat",
+   "hp": 28,
+   "seconds_to_kill": 0.16
+  },
+  {
+   "difficulty": "veteran",
+   "floor": 1,
+   "level": 11,
+   "cls": "vanguard",
+   "monster": "miner",
+   "hp": 81,
+   "seconds_to_kill": 0.46
+  },
+  {
+   "difficulty": "veteran",
+   "floor": 1,
+   "level": 11,
+   "cls": "vanguard",
+   "monster": "bat",
+   "hp": 24,
+   "seconds_to_kill": 0.14
+  },
+  {
+   "difficulty": "veteran",
+   "floor": 1,
+   "level": 11,
+   "cls": "ashcaller",
+   "monster": "rat",
+   "hp": 28,
+   "seconds_to_kill": 0.27
+  },
+  {
+   "difficulty": "veteran",
+   "floor": 1,
+   "level": 11,
+   "cls": "ashcaller",
+   "monster": "miner",
+   "hp": 81,
+   "seconds_to_kill": 0.78
+  },
+  {
+   "difficulty": "veteran",
+   "floor": 1,
+   "level": 11,
+   "cls": "ashcaller",
+   "monster": "bat",
+   "hp": 24,
+   "seconds_to_kill": 0.23
+  },
+  {
+   "difficulty": "veteran",
+   "floor": 1,
+   "level": 11,
+   "cls": "stalker",
+   "monster": "rat",
+   "hp": 28,
+   "seconds_to_kill": 0.1
+  },
+  {
+   "difficulty": "veteran",
+   "floor": 1,
+   "level": 11,
+   "cls": "stalker",
+   "monster": "miner",
+   "hp": 81,
+   "seconds_to_kill": 0.29
+  },
+  {
+   "difficulty": "veteran",
+   "floor": 1,
+   "level": 11,
+   "cls": "stalker",
+   "monster": "bat",
+   "hp": 24,
+   "seconds_to_kill": 0.09
+  },
+  {
+   "difficulty": "veteran",
+   "floor": 4,
+   "level": 15,
+   "cls": "vanguard",
+   "monster": "imp",
+   "hp": 69,
+   "seconds_to_kill": 0.18
+  },
+  {
+   "difficulty": "veteran",
+   "floor": 4,
+   "level": 15,
+   "cls": "vanguard",
+   "monster": "crawler",
+   "hp": 230,
+   "seconds_to_kill": 0.6
+  },
+  {
+   "difficulty": "veteran",
+   "floor": 4,
+   "level": 15,
+   "cls": "vanguard",
+   "monster": "brute",
+   "hp": 276,
+   "seconds_to_kill": 0.71
+  },
+  {
+   "difficulty": "veteran",
+   "floor": 4,
+   "level": 15,
+   "cls": "vanguard",
+   "monster": "shaman",
+   "hp": 92,
+   "seconds_to_kill": 0.24
+  },
+  {
+   "difficulty": "veteran",
+   "floor": 4,
+   "level": 15,
+   "cls": "vanguard",
+   "monster": "spitter",
+   "hp": 104,
+   "seconds_to_kill": 0.27
+  },
+  {
+   "difficulty": "veteran",
+   "floor": 4,
+   "level": 15,
+   "cls": "ashcaller",
+   "monster": "imp",
+   "hp": 69,
+   "seconds_to_kill": 0.46
+  },
+  {
+   "difficulty": "veteran",
+   "floor": 4,
+   "level": 15,
+   "cls": "ashcaller",
+   "monster": "crawler",
+   "hp": 230,
+   "seconds_to_kill": 1.52
+  },
+  {
+   "difficulty": "veteran",
+   "floor": 4,
+   "level": 15,
+   "cls": "ashcaller",
+   "monster": "brute",
+   "hp": 276,
+   "seconds_to_kill": 1.82
+  },
+  {
+   "difficulty": "veteran",
+   "floor": 4,
+   "level": 15,
+   "cls": "ashcaller",
+   "monster": "shaman",
+   "hp": 92,
+   "seconds_to_kill": 0.61
+  },
+  {
+   "difficulty": "veteran",
+   "floor": 4,
+   "level": 15,
+   "cls": "ashcaller",
+   "monster": "spitter",
+   "hp": 104,
+   "seconds_to_kill": 0.68
+  },
+  {
+   "difficulty": "veteran",
+   "floor": 4,
+   "level": 15,
+   "cls": "stalker",
+   "monster": "imp",
+   "hp": 69,
+   "seconds_to_kill": 0.12
+  },
+  {
+   "difficulty": "veteran",
+   "floor": 4,
+   "level": 15,
+   "cls": "stalker",
+   "monster": "crawler",
+   "hp": 230,
+   "seconds_to_kill": 0.39
+  },
+  {
+   "difficulty": "veteran",
+   "floor": 4,
+   "level": 15,
+   "cls": "stalker",
+   "monster": "brute",
+   "hp": 276,
+   "seconds_to_kill": 0.47
+  },
+  {
+   "difficulty": "veteran",
+   "floor": 4,
+   "level": 15,
+   "cls": "stalker",
+   "monster": "shaman",
+   "hp": 92,
+   "seconds_to_kill": 0.16
+  },
+  {
+   "difficulty": "veteran",
+   "floor": 4,
+   "level": 15,
+   "cls": "stalker",
+   "monster": "spitter",
+   "hp": 104,
+   "seconds_to_kill": 0.18
+  },
+  {
+   "difficulty": "veteran",
+   "floor": 5,
+   "level": 18,
+   "cls": "vanguard",
+   "monster": "warden",
+   "hp": 6000,
+   "seconds_to_kill": 23
+  },
+  {
+   "difficulty": "veteran",
+   "floor": 5,
+   "level": 18,
+   "cls": "ashcaller",
+   "monster": "warden",
+   "hp": 6000,
+   "seconds_to_kill": 60
+  },
+  {
+   "difficulty": "veteran",
+   "floor": 5,
+   "level": 18,
+   "cls": "stalker",
+   "monster": "warden",
+   "hp": 6000,
+   "seconds_to_kill": 15
+  },
+  {
+   "difficulty": "inferno",
+   "floor": 1,
+   "level": 19,
+   "cls": "vanguard",
+   "monster": "rat",
+   "hp": 58,
+   "seconds_to_kill": 0.12
+  },
+  {
+   "difficulty": "inferno",
+   "floor": 1,
+   "level": 19,
+   "cls": "vanguard",
+   "monster": "miner",
+   "hp": 165,
+   "seconds_to_kill": 0.35
+  },
+  {
+   "difficulty": "inferno",
+   "floor": 1,
+   "level": 19,
+   "cls": "vanguard",
+   "monster": "bat",
+   "hp": 50,
+   "seconds_to_kill": 0.1
+  },
+  {
+   "difficulty": "inferno",
+   "floor": 1,
+   "level": 19,
+   "cls": "ashcaller",
+   "monster": "rat",
+   "hp": 58,
+   "seconds_to_kill": 0.33
+  },
+  {
+   "difficulty": "inferno",
+   "floor": 1,
+   "level": 19,
+   "cls": "ashcaller",
+   "monster": "miner",
+   "hp": 165,
+   "seconds_to_kill": 0.96
+  },
+  {
+   "difficulty": "inferno",
+   "floor": 1,
+   "level": 19,
+   "cls": "ashcaller",
+   "monster": "bat",
+   "hp": 50,
+   "seconds_to_kill": 0.29
+  },
+  {
+   "difficulty": "inferno",
+   "floor": 1,
+   "level": 19,
+   "cls": "stalker",
+   "monster": "rat",
+   "hp": 58,
+   "seconds_to_kill": 0.08
+  },
+  {
+   "difficulty": "inferno",
+   "floor": 1,
+   "level": 19,
+   "cls": "stalker",
+   "monster": "miner",
+   "hp": 165,
+   "seconds_to_kill": 0.22
+  },
+  {
+   "difficulty": "inferno",
+   "floor": 1,
+   "level": 19,
+   "cls": "stalker",
+   "monster": "bat",
+   "hp": 50,
+   "seconds_to_kill": 0.07
+  },
+  {
+   "difficulty": "inferno",
+   "floor": 4,
+   "level": 23,
+   "cls": "vanguard",
+   "monster": "imp",
+   "hp": 123,
+   "seconds_to_kill": 0.2
+  },
+  {
+   "difficulty": "inferno",
+   "floor": 4,
+   "level": 23,
+   "cls": "vanguard",
+   "monster": "crawler",
+   "hp": 411,
+   "seconds_to_kill": 0.68
+  },
+  {
+   "difficulty": "inferno",
+   "floor": 4,
+   "level": 23,
+   "cls": "vanguard",
+   "monster": "brute",
+   "hp": 493,
+   "seconds_to_kill": 0.82
+  },
+  {
+   "difficulty": "inferno",
+   "floor": 4,
+   "level": 23,
+   "cls": "vanguard",
+   "monster": "shaman",
+   "hp": 164,
+   "seconds_to_kill": 0.27
+  },
+  {
+   "difficulty": "inferno",
+   "floor": 4,
+   "level": 23,
+   "cls": "vanguard",
+   "monster": "spitter",
+   "hp": 185,
+   "seconds_to_kill": 0.31
+  },
+  {
+   "difficulty": "inferno",
+   "floor": 4,
+   "level": 23,
+   "cls": "ashcaller",
+   "monster": "imp",
+   "hp": 123,
+   "seconds_to_kill": 0.64
+  },
+  {
+   "difficulty": "inferno",
+   "floor": 4,
+   "level": 23,
+   "cls": "ashcaller",
+   "monster": "crawler",
+   "hp": 411,
+   "seconds_to_kill": 2.13
+  },
+  {
+   "difficulty": "inferno",
+   "floor": 4,
+   "level": 23,
+   "cls": "ashcaller",
+   "monster": "brute",
+   "hp": 493,
+   "seconds_to_kill": 2.55
+  },
+  {
+   "difficulty": "inferno",
+   "floor": 4,
+   "level": 23,
+   "cls": "ashcaller",
+   "monster": "shaman",
+   "hp": 164,
+   "seconds_to_kill": 0.85
+  },
+  {
+   "difficulty": "inferno",
+   "floor": 4,
+   "level": 23,
+   "cls": "ashcaller",
+   "monster": "spitter",
+   "hp": 185,
+   "seconds_to_kill": 0.96
+  },
+  {
+   "difficulty": "inferno",
+   "floor": 4,
+   "level": 23,
+   "cls": "stalker",
+   "monster": "imp",
+   "hp": 123,
+   "seconds_to_kill": 0.13
+  },
+  {
+   "difficulty": "inferno",
+   "floor": 4,
+   "level": 23,
+   "cls": "stalker",
+   "monster": "crawler",
+   "hp": 411,
+   "seconds_to_kill": 0.44
+  },
+  {
+   "difficulty": "inferno",
+   "floor": 4,
+   "level": 23,
+   "cls": "stalker",
+   "monster": "brute",
+   "hp": 493,
+   "seconds_to_kill": 0.52
+  },
+  {
+   "difficulty": "inferno",
+   "floor": 4,
+   "level": 23,
+   "cls": "stalker",
+   "monster": "shaman",
+   "hp": 164,
+   "seconds_to_kill": 0.17
+  },
+  {
+   "difficulty": "inferno",
+   "floor": 4,
+   "level": 23,
+   "cls": "stalker",
+   "monster": "spitter",
+   "hp": 185,
+   "seconds_to_kill": 0.2
+  },
+  {
+   "difficulty": "inferno",
+   "floor": 5,
+   "level": 26,
+   "cls": "vanguard",
+   "monster": "warden",
+   "hp": 12000,
+   "seconds_to_kill": 30
+  },
+  {
+   "difficulty": "inferno",
+   "floor": 5,
+   "level": 26,
+   "cls": "ashcaller",
+   "monster": "warden",
+   "hp": 12000,
+   "seconds_to_kill": 96
+  },
+  {
+   "difficulty": "inferno",
+   "floor": 5,
+   "level": 26,
+   "cls": "stalker",
+   "monster": "warden",
+   "hp": 12000,
+   "seconds_to_kill": 19
+  }
+ ]
 }

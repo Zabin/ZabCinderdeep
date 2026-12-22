@@ -9,12 +9,13 @@ static char msgbuf[31]; static u8 msgpal; static u16 msgtime;
 Item stash[BAG_SIZE] EWRAM;
 Item shop[6] EWRAM;
 static const char *const SKILL_NAMES[CLS_COUNT][NSKILL] = {
-    {"CLEAVE", "SHIELD BASH", "WHIRL", "IRON SKIN", "RALLY CRY", "BULWARK", "CHARGE", "GROUND STOMP", "EARTHSPLITTER"},
-    {"EMBER BOLT", "FLAME WAVE", "METEOR SEED", "WARM BLOOD", "CINDER WARD", "ASH STEP", "FIRE RING", "LIVING FLAME", "FIRESTORM"},
-    {"QUICK SHOT", "SPLIT ARROW", "ARROW RAIN", "SPIKE TRAP", "SNARE", "BLAST TRAP", "KEEN EYE", "EVASION", "SHADOW STEP"}};
-static const char *const TREE_NAMES[CLS_COUNT][3] = {{"BLADE", "IRON", "WRATH"}, {"FIRE", "WARD", "PYRE"}, {"BOW", "TRAPS", "SHADOW"}};
+    {"CLEAVE", "SHIELD BASH", "WHIRL", "IRON SKIN", "RALLY CRY", "BULWARK", "CHARGE", "GROUND STOMP", "EARTHSPLITTER", "WAR CRY", "IRON WILL", "AVALANCHE"},
+    {"EMBER BOLT", "FLAME WAVE", "METEOR SEED", "WARM BLOOD", "CINDER WARD", "ASH STEP", "FIRE RING", "LIVING FLAME", "FIRESTORM", "KILN HEART", "EMBER ORBIT", "CATACLYSM"},
+    {"QUICK SHOT", "SPLIT ARROW", "ARROW RAIN", "SPIKE TRAP", "SNARE", "BLAST TRAP", "KEEN EYE", "EVASION", "SHADOW STEP", "VENOM ARROW", "HAWK CALL", "VOLLEY"}};
+static const char *const TREE_NAMES[CLS_COUNT][4] = {{"BLADE", "IRON", "WRATH", "VALOR"}, {"FIRE", "WARD", "PYRE", "KILN"}, {"BOW", "TRAPS", "SHADOW", "WILD"}};
+static const char *const DIFF_NAMES[NDIFF] = {"NORMAL", "VETERAN", "INFERNO"};
 static const char *const CLASS_NAMES[CLS_COUNT] = {"VANGUARD", "ASHCALLER", "STALKER"};
-static const u8 SKILL_REQ[NSKILL] = {1, 4, 8, 1, 4, 8, 1, 4, 8};
+static const u8 SKILL_REQ[NSKILL] = {1, 4, 8, 1, 4, 8, 1, 4, 8, 12, 16, 20};
 static const char *const SLOT_NAMES[SLOT_COUNT] = {"WEAPON", "HELM", "BODY", "GLOVES", "BOOTS", "RING", "AMULET"};
 
 void ui_init(void) {
@@ -46,6 +47,7 @@ void hud_draw(void) {
     bar(0, 0, 7, pl.hp, pl.hpmax, UI_LIFE0);
     bar(8, 0, 5, pl.mp, pl.mpmax, UI_MANA0);
     if (mode == MODE_TOWN) text(14, 0, "TOWN", 15); else { text(14, 0, "F", 15); textn(15, 0, floor_no, 15); }
+    if (difficulty) text(17, 0, difficulty == DIFF_VETERAN ? "V" : "I", difficulty == DIFF_VETERAN ? 13 : 12);
     text(19, 0, "L", 15); textn(20, 0, pl.level, 15);
     char b[12]; num_to_str(pl.gold, b); int n = strlen(b); text(29 - n, 0, b, 13); text(29, 0, "G", 13);
     // xp strip and belt on the bottom row
@@ -151,12 +153,13 @@ void menu_draw(void) {
         text(1, 11, "SPELL%", 11); textn(10, 11, pl.spell_pct, 15); text(15, 11, "ATK SPD+", 11); textn(24, 11, pl.atkspd, 15);
         text(1, 12, "FIRE RES%", 11); textn(10, 12, pl.fireres, 15); text(1, 13, "CRIT%", 11); textn(10, 13, pl.crit, 15); text(15, 12, "MAGIC FIND", 11); textn(26, 12, pl.mf_pct, 15);
         text(1, 14, "KILLS", 11); textn(10, 14, hooks.kills, 15); text(15, 14, "DEEPEST", 11); textn(24, 14, deepest, 15);
-        text(1, 16, "STATS RISE BY THEMSELVES", 11); text(1, 17, "AS YOU LEVEL.", 11);
+        text(1, 15, "DIFFICULTY", 11); text(12, 15, DIFF_NAMES[difficulty], difficulty ? 12 : 15);
+        text(1, 17, "STATS RISE BY THEMSELVES.", 11);
     } else if (menu == MENU_SKILLS) {
         text(1, 1, "POINTS", 11); textn(8, 1, pl.skillpts, pl.skillpts ? 12 : 15);
         if (pl.allskills) { text(12, 1, "ALL SKILLS +", 14); textn(24, 1, pl.allskills, 14); }
         for (int s = 0; s < NSKILL; s++) {
-            int row = 3 + s + s / 3;
+            int row = 2 + s + s / 3;
             if (s % 3 == 0) text(24, row, TREE_NAMES[pl.cls][s / 3], 11);
             if (s == menu_cursor) SB1[row * 32] = UI_CURSOR | (15 << 12);
             text(1, row, SKILL_NAMES[pl.cls][s], pl.skill[s] ? 15 : 11);
@@ -211,6 +214,8 @@ void menu_draw(void) {
         text(0, 19, "A:MOVE B:BACK", 11);
     } else if (menu == MENU_WAYSTONE) {
         text(1, 0, "WAYSTONE", 13); text(1, 1, "TRAVEL TO", 15);
+        text(12, 0, DIFF_NAMES[difficulty], difficulty ? 12 : 15);
+        if (diff_unlocked && mode == MODE_TOWN) text(1, 17, "LEFT/RIGHT: DIFFICULTY", 11);
         int l[5], n; waystone_list(l, &n);
         for (int i = 0; i < n; i++) {
             if (i == menu_cursor) SB1[(3 + i * 2) * 32] = UI_CURSOR | (15 << 12);
@@ -256,6 +261,10 @@ void menu_update(void) {
     } else if ((k & KEY_B) || (k & KEY_START)) { menu_close(); return; }
     int n = menu == MENU_BAG ? bag_entries() : menu == MENU_SKILLS ? NSKILL : menu == MENU_SHOP ? (shop_mode ? BAG_SIZE : 6) :
             menu == MENU_HEALER ? 3 : menu == MENU_STASH ? BAG_SIZE : menu == MENU_WAYSTONE ? 4 : 1;
+    if (menu == MENU_WAYSTONE && mode == MODE_TOWN && diff_unlocked && (k & (KEY_LEFT | KEY_RIGHT))) {
+        int d = difficulty + ((k & KEY_RIGHT) ? 1 : diff_unlocked);
+        set_difficulty(d % (diff_unlocked + 1)); menu_cursor = 0; sfx(SFX_MENU); ui_clear(); menu_draw(); return;
+    }
     if (menu == MENU_WAYSTONE) { int l[5]; int c; waystone_list(l, &c); n = c; }
     if (k & KEY_DOWN) { menu_cursor = (menu_cursor + 1) % n; }
     if (k & KEY_UP) { menu_cursor = (menu_cursor + n - 1) % n; }
@@ -358,5 +367,7 @@ void victory_draw(void) {
     text(5, 11, "KILLS", 11); textn(14, 11, hooks.kills, 15);
     text(5, 12, "DEATHS", 11); textn(14, 12, hooks.deaths, 15);
     text(5, 13, "GOLD", 11); textn(14, 13, pl.gold, 15);
+    if (difficulty == diff_unlocked && difficulty < NDIFF - 1) { text(4, 15, DIFF_NAMES[difficulty + 1], 12); text(5 + strlen(DIFF_NAMES[difficulty + 1]), 15, "AWAITS BELOW", 15); }
+    else if (difficulty == NDIFF - 1) text(4, 15, "THE INFERNO IS QUENCHED", 12);
     text(3, 17, "ACT 1 COMPLETE. PRESS A", 13);
 }

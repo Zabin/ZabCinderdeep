@@ -15,17 +15,19 @@ for n, a, r in [('emu_close', [ctypes.c_void_p], None), ('emu_reset', [ctypes.c_
 
 KEY = dict(A=1, B=2, SELECT=4, START=8, RIGHT=16, LEFT=32, UP=64, DOWN=128, R=256, L=512)
 HOOKS = 0x02000000
-HOOK_FMT = '<IIIBBBBBBBBhhhhiiIIHH4HHHBBBBBBBBIIIIIIHHhhhhiIIIHHHHI9BbbBIHHHHIIHH9B3B'
+HOOK_FMT = '<IIIBBBBBBBBhhhhiiIIHH4HHHBBBBBBBBIIIIIIHHhhhhiIIIHHHHI12BbbBBIHHHHIIHH12B10HBBH3BBHH'
 HOOK_FIELDS = ('magic version frame mode menu cls floor level deepest waystones boss_phase hp hpmax mp mpmax px py gold xp '
                'kills deaths d0 d1 d2 d3 potions_used levelups skillpts bag_count nmon nproj nground cursor lifepots manapots '
                'seed seed_override map_addr mon_addr ground_addr proj_addr map_w map_h stairs_x stairs_y entry_x entry_y boss_hp '
                'err_flags err_count player_addr gold_drops chests_opened damage_taken_hits boss_kills rng_draws '
-               's0 s1 s2 s3 s4 s5 s6 s7 s8 skillB skillR padh dmg_dealt shards act_clears town_visits portal_uses state_hash crits trap_triggers lava_hits '
-               'c0 c1 c2 c3 c4 c5 c6 c7 c8 p1 p2 p3').split()
+               's0 s1 s2 s3 s4 s5 s6 s7 s8 s9 s10 s11 skillB skillR difficulty diff_unlocked dmg_dealt shards act_clears town_visits portal_uses '
+               'state_hash crits trap_triggers lava_hits c0 c1 c2 c3 c4 c5 c6 c7 c8 c9 c10 c11 '
+               'k0 k1 k2 k3 k4 k5 k6 k7 k8 k9 debug_diff debug_level heals_cast clear0 clear1 clear2 padh blinks explosions').split()
+NSKILL = 12
 HOOK_SIZE = struct.calcsize(HOOK_FMT)
 MODES = ['title', 'class', 'town', 'dungeon', 'dead', 'victory']
 MENUS = ['none', 'bag', 'hero', 'skills', 'shop', 'healer', 'waystone', 'map', 'stash']
-MON_FMT = '<iihhhhBBBBBBBBhhhhii'; MON_SIZE = struct.calcsize(MON_FMT)
+MON_FMT = '<iihhhhBBBBBBBBhhhhiiBBh'; MON_SIZE = struct.calcsize(MON_FMT)
 GROUND_FMT = '<hhBBBBHH12s'; GROUND_SIZE = struct.calcsize(GROUND_FMT)
 
 class Emu:
@@ -54,6 +56,8 @@ class Emu:
         d['mode_name'] = MODES[d['mode']] if d['mode'] < len(MODES) else '?'
         d['menu_name'] = MENUS[d['menu']] if d['menu'] < len(MENUS) else '?'
         return d
+    def set_debug_start(self, diff, level):
+        self.write8(HOOKS + 204, diff); self.write8(HOOKS + 205, level)
     def set_seed(self, seed):
         for i in range(4): self.write8(HOOKS + 72 + i, (seed >> (8 * i)) & 0xFF)
     def save_state(self):

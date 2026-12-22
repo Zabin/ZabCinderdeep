@@ -3,9 +3,13 @@
 Prints hits to kill per floor and class, boss fight length estimates, and Monte Carlo loot counts."""
 import random, math, json, sys
 
-MON = {'rat': (7, 1, 3), 'miner': (20, 3, 6), 'imp': (12, 2, 4), 'crawler': (40, 4, 8)}
-FLOOR_MONS = {1: ['rat', 'miner'], 2: ['rat', 'miner', 'imp'], 3: ['miner', 'imp', 'crawler', 'rat'], 4: ['imp', 'crawler', 'miner']}
-WARDEN_HP = 2200
+MON = {'rat': (7, 1, 3), 'miner': (20, 3, 6), 'imp': (12, 2, 4), 'crawler': (40, 4, 8),
+       'bat': (6, 2, 3), 'shaman': (16, 2, 4), 'brute': (48, 4, 8), 'lurker': (22, 4, 7), 'spitter': (18, 2, 5)}
+FLOOR_MONS = {1: ['rat', 'miner', 'bat'], 2: ['rat', 'miner', 'imp', 'bat', 'lurker'], 3: ['miner', 'imp', 'crawler', 'shaman', 'lurker', 'spitter'],
+              4: ['imp', 'crawler', 'brute', 'shaman', 'spitter']}
+WARDEN_HP = 2000
+DIFFS = ['normal', 'veteran', 'inferno']
+DHP = [100, 125, 150]; WHP = [100, 300, 600]
 
 def mon_hp(base, f, kind='normal'):
     hp = base * (100 + 45 * (f - 1)) // 100
@@ -85,7 +89,46 @@ def loot_mc(kills_per_floor=(30, 32, 36, 36), runs=20000, mf=0, seed=1):
     return dict(mean=[round(t / runs, 2) for t in tot], magic_plus_p10=magicplus[runs // 10], magic_plus_median=magicplus[runs // 2], magic_plus_p90=magicplus[9 * runs // 10],
                 relics_per_run=round(tot[3] / runs, 3))
 
+# ---- difficulties: monster level is floor + 5 per difficulty; gear past floor 5 scales with item level ----
+def weapon(cls, ef):
+    tiers = {0: [(3, 6), (6, 11), (10, 17), (15, 25)], 1: [(1, 4), (2, 6), (4, 9), (6, 12)], 2: [(2, 6), (4, 10), (7, 15), (10, 21)]}
+    t = 0 if ef <= 2 else 1 if ef <= 4 else 2 if ef <= 8 else 3
+    sc = (100 + 8 * (ef - 5)) / 100 if ef > 5 else 1
+    lo, hi = tiers[cls][t]
+    spell = [15, 25, 40, 55][t]
+    return lo * sc, hi * sc, spell
+
+def hero_dps(cls, level, ef, gear=30):
+    lo, hi, spell = weapon(cls, ef)
+    pts = min(5, 1 + level // 3)
+    if cls == 0:
+        pct = 100 + (10 + 2 * (level - 1)) * 3 + gear
+        return (lo + hi) / 2 * pct / 100 * (120 + 20 * pts) / 100 / (22 / 60)
+    if cls == 1:
+        will = 10 + 2 * (level - 1); sp = 100 + spell + will * 3 + gear + (10 * max(0, level - 11) // 2 if level >= 12 else 0)
+        return ((5 + 3 * (pts - 1)) + (9 + 3 * (pts - 1))) / 2 * sp / 100 / (24 / 60)
+    agi = 10 + 2 * (level - 1); pct = 100 + agi * 3 + gear
+    return (lo + hi) / 2 * pct / 100 * (130 + 15 * pts) / 100 * (1 + min(60, agi // 4 + 25) / 100) / (14 / 60)
+
+def difficulty_table(levels_by_diff):
+    out = []
+    for d, name in enumerate(DIFFS):
+        for f in (1, 4):
+            ef = f + 5 * d; L = levels_by_diff[name][f]
+            for cls, cn in enumerate(('vanguard', 'ashcaller', 'stalker')):
+                dps = hero_dps(cls, L, ef)
+                for m in FLOOR_MONS[f]:
+                    hp = MON[m][0] * (100 + 45 * (ef - 1)) / 100 * DHP[d] / 100
+                    out.append(dict(difficulty=name, floor=f, level=L, cls=cn, monster=m, hp=round(hp), seconds_to_kill=round(hp / dps, 2)))
+        L = levels_by_diff[name][5]; ef = 5 + 5 * d
+        for cls, cn in enumerate(('vanguard', 'ashcaller', 'stalker')):
+            out.append(dict(difficulty=name, floor=5, level=L, cls=cn, monster='warden', hp=WARDEN_HP * WHP[d] // 100,
+                            seconds_to_kill=round(WARDEN_HP * WHP[d] / 100 / (hero_dps(cls, L, ef) * 0.6))))
+    return out
+
 if __name__ == '__main__':
     levels = {1: 1, 2: 3, 3: 5, 4: 7, 5: 11}
     if len(sys.argv) > 1: levels.update({int(k): v for k, v in json.loads(sys.argv[1]).items()})
-    print(json.dumps(dict(levels=levels, ttk=ttk_table(levels), boss_seconds=boss(levels), loot=loot_mc()), indent=1))
+    lbd = dict(normal={1: 1, 4: 7, 5: 10}, veteran={1: 11, 4: 15, 5: 18}, inferno={1: 19, 4: 23, 5: 26})
+    print(json.dumps(dict(levels=levels, ttk=ttk_table(levels), boss_seconds=boss(levels), loot=loot_mc(),
+                          difficulty_levels=lbd, difficulty=difficulty_table(lbd)), indent=1))
