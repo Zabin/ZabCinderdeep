@@ -1,0 +1,83 @@
+#!/usr/bin/env python3
+"""Fast Python model of Cinderdeep's combat and loot numbers (mirrors src/actors.c, src/items.c).
+Prints hits to kill per floor and class, boss fight length estimates, and Monte Carlo loot counts."""
+import random, math, json, sys
+
+MON = {'rat': (7, 1, 3), 'miner': (20, 3, 6), 'imp': (12, 2, 4), 'crawler': (40, 4, 8)}
+FLOOR_MONS = {1: ['rat', 'miner'], 2: ['rat', 'miner', 'imp'], 3: ['miner', 'imp', 'crawler', 'rat'], 4: ['imp', 'crawler', 'miner']}
+WARDEN_HP = 2200
+
+def mon_hp(base, f, kind='normal'):
+    hp = base * (100 + 45 * (f - 1)) // 100
+    return hp * {'normal': 1, 'champion': 2.5, 'elite': 4}[kind]
+
+def vanguard(level, f, gear_bonus=0):
+    might = 10 + 2 * (level - 1)
+    wlo, whi = (6, 11) if f >= 3 else (3, 6)
+    pct = 100 + might * 3 + gear_bonus
+    basic = (wlo + whi) / 2 * pct / 100
+    cleave_pts = min(5, 1 + level // 4)
+    return dict(basic=basic, skill=basic * (120 + 20 * cleave_pts) / 100, swing_s=22 / 60)
+
+def ashcaller(level, f, gear_bonus=0):
+    will = 10 + 2 * (level - 1)
+    spell = 100 + (25 if f >= 3 else 15) + will * 3 + gear_bonus
+    pts = min(5, 1 + level // 3)
+    wlo, whi = (2, 6) if f >= 3 else (1, 4)
+    basic = (wlo + whi) / 2 * (100 + will * 2) / 100
+    bolt = ((5 + 3 * (pts - 1)) + (9 + 3 * (pts - 1))) / 2 * spell / 100
+    return dict(basic=basic, skill=bolt, swing_s=24 / 60)
+
+def ttk_table(levels):
+    out = []
+    for f in range(1, 5):
+        L = levels[f]
+        for name, fn in (('vanguard', vanguard), ('ashcaller', ashcaller)):
+            p = fn(L, f)
+            for m in FLOOR_MONS[f]:
+                hp = mon_hp(MON[m][0], f)
+                out.append(dict(floor=f, level=L, cls=name, monster=m, hp=round(hp), basic_hits=math.ceil(hp / p['basic']), skill_hits=math.ceil(hp / p['skill']),
+                                champ_skill_hits=math.ceil(mon_hp(MON[m][0], f, 'champion') / p['skill'])))
+    return out
+
+def boss(levels):
+    res = {}
+    for name, fn in (('vanguard', vanguard), ('ashcaller', ashcaller)):
+        p = fn(levels[5], 4, gear_bonus=30)
+        dps = p['skill'] / p['swing_s'] * 0.6  # 60% uptime: dodging slams, fire rings and imps
+        res[name] = round(WARDEN_HP / dps)
+    return res
+
+def loot_mc(kills_per_floor=(30, 32, 36, 36), runs=20000, mf=0, seed=1):
+    rng = random.Random(seed)
+    tot = [0, 0, 0, 0]; magicplus = []
+    for _ in range(runs):
+        got = [0, 0, 0, 0]
+        for f, k in enumerate(kills_per_floor):
+            for i in range(k):
+                q = 2 if i == 0 else (1 if rng.random() < 0.15 else 0)  # one elite leader per floor, some champions
+                r = rng.randrange(10000); b = 100 + mf
+                relic, rare, magic, common = 14 * b // 100, 110 * b // 100, 625 * b // 100, 1667
+                if q == 1: relic *= 2; rare *= 2; magic *= 2
+                if q == 2: relic, rare, magic = 250, 2500, 10000
+                if r < relic: got[3] += 1
+                elif r < relic + rare: got[2] += 1
+                elif r < relic + rare + magic: got[1] += 1
+                elif r < relic + rare + magic + common: got[0] += 1
+            for c in range(rng.randint(2, 3)):  # chests: two rolls at triple rates, always an item
+                for _ in range(2):
+                    r = rng.randrange(10000)
+                    if r < 28: got[3] += 1
+                    elif r < 28 + 220: got[2] += 1
+                    elif r < 28 + 220 + 1250: got[1] += 1
+                    else: got[0] += 1
+        for i in range(4): tot[i] += got[i]
+        magicplus.append(got[1] + got[2] + got[3])
+    magicplus.sort()
+    return dict(mean=[round(t / runs, 2) for t in tot], magic_plus_p10=magicplus[runs // 10], magic_plus_median=magicplus[runs // 2], magic_plus_p90=magicplus[9 * runs // 10],
+                relics_per_run=round(tot[3] / runs, 3))
+
+if __name__ == '__main__':
+    levels = {1: 1, 2: 3, 3: 5, 4: 7, 5: 11}
+    if len(sys.argv) > 1: levels.update({int(k): v for k, v in json.loads(sys.argv[1]).items()})
+    print(json.dumps(dict(levels=levels, ttk=ttk_table(levels), boss_seconds=boss(levels), loot=loot_mc()), indent=1))

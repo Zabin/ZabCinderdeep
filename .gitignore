@@ -1,0 +1,5 @@
+build/*.o
+build/*.elf
+build/*.png
+harness/*.so
+__pycache__/
