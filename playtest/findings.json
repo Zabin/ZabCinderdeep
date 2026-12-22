@@ -8,7 +8,7 @@
  ],
  "open": [
   "The Kiln Warden fight runs longer than the 45 to 90 second target for careful melee play, and rushing Vanguards die to it repeatedly",
-  "Magic-or-better drops run above the 8 to 15 per act target, mostly from chests and the boss",
+  "Magic-or-better drops sit at the top of the 8 to 15 per act target in bot runs (about 14), and the numbers model expects about 18, so drop rates may need a small cut",
   "Slag Crawlers take 4 to 7 hits to kill, above the 1 to 3 target for normal monsters",
   "The explorer has not reached boss phases 2 and 3 or the victory screen; the bots have"
  ]
