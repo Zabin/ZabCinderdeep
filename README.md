@@ -5,6 +5,22 @@ four randomly built floors (mine tunnels, then lava caves) and the Kiln Warden b
 (Normal, Veteran, Inferno) that unlock one after another. Three heroes, each with four skill trees, ten monster types
 with their own behaviours, random loot with rarity tiers and affixes, potions, a smith, a stash, waystones and town portals.
 
+![Cinderdeep: title, mine tunnels, Veteran caves and the Inferno Kiln Warden](docs/screenshots/banner.png)
+
+**Version 1.0.** Download the ROM from the [latest release](https://github.com/Zabin/ZabCinderdeep/releases/latest)
+(`cinderdeep-1.0.gba`), or build it yourself (see Build below). What changed in each version is in [CHANGELOG.md](CHANGELOG.md).
+
+## Features
+
+- **Three heroes:** the Vanguard (sword and shield), the Ashcaller (fire magic) and the Stalker (bow, traps and crits).
+- **Twelve skills per hero** in four trees, with two on buttons at once.
+- **Three difficulties:** Normal, Veteran and Inferno, each unlocked by beating the one before, with the same hero.
+- **Ten monster types** that each behave differently, elite packs with seven possible traits, and a three-phase boss.
+- **Loot:** 47 item bases in four tiers, 25 affixes, 8 named relics, gear that keeps scaling on the harder difficulties.
+- **Maps rebuilt every descent:** mine tunnels on floors 1 and 2, lava caves on floors 3 and 4, the boss on floor 5.
+- **Tested by bots:** every build is played by scripted bots and a save-state explorer in an emulator, with per-frame
+  checks and exact replays. See [PLAYTEST.md](PLAYTEST.md).
+
 ![Class select](docs/screenshots/class-select.png)
 
 ## Screenshots
@@ -188,6 +204,6 @@ Ubuntu packages only: `gcc-arm-none-eabi libnewlib-arm-none-eabi binutils-arm-no
     src/        C source: main loop and saving, world generation, actors and combat, items, UI, sound
     tools/      art generator, font, header fixer, balance model, screenshot tool
     harness/    libmgba wrapper, Python emulator driver, bots, bot runner, explorer, summary
-    tests/      smoke test, replay check
-    docs/       README screenshots
+    tests/      smoke test, replay check, skills check
+    docs/       README screenshots and playtest charts
     playtest/   bot and explorer results
