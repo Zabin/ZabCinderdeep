@@ -7,8 +7,8 @@ with their own behaviours, random loot with rarity tiers and affixes, potions, a
 
 ![Cinderdeep: title, mine tunnels, Veteran caves and the Inferno Kiln Warden](docs/screenshots/banner.png)
 
-**Version 1.0.** Download the ROM from the [latest release](https://github.com/Zabin/ZabCinderdeep/releases/latest)
-(`cinderdeep-1.0.gba`), or build it yourself (see Build below). What changed in each version is in [CHANGELOG.md](CHANGELOG.md).
+**Version 1.0.** The tested ROM is [`build/cinderdeep.gba`](build/cinderdeep.gba) in this repository (also on the
+[releases page](https://github.com/Zabin/ZabCinderdeep/releases) once published), or build it yourself (see Build below). What changed in each version is in [CHANGELOG.md](CHANGELOG.md).
 
 ## Features
 
