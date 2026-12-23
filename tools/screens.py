@@ -1,47 +1,54 @@
-"""Plays a careful bot and captures screenshots of key moments for the report."""
+"""Plays a careful bot and saves screenshots of gameplay and menus (2x size) for the README.
+Usage: python3 tools/screens.py CLASS SEED OUTDIR [menus]"""
 import sys, os, random
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', 'harness'))
 from run_bots import boot, K
 from bots import PROFILES
+from emu import KEY
 from PIL import Image
-cls = int(sys.argv[1]) if len(sys.argv) > 1 else 0
-seed = int(sys.argv[2]) if len(sys.argv) > 2 else 1260
+cls = int(sys.argv[1]); seed = int(sys.argv[2]); out = sys.argv[3]; menus = len(sys.argv) > 4
+CN = ['vanguard', 'ashcaller', 'stalker'][cls]
+os.makedirs(out, exist_ok=True)
 e = boot('build/cinderdeep.gba', seed)
 bot = PROFILES['careful'](e, random.Random(seed * 7 + cls), cls)
-hk = e.hooks(); shots = {}
-def grab(name):
-    if name not in shots: shots[name] = e.screenshot()
-for i in range(30000):
+hk = e.hooks(); shots = set()
+def save(name):
+    if name in shots: return
+    shots.add(name)
+    e.screenshot().resize((480, 320), Image.NEAREST).save(os.path.join(out, name + '.png'))
+def tap(k, n=1):
+    for _ in range(n): e.press(k); e.run(2); e.press(); e.run(3)
+smith_done = not menus
+for i in range(40000):
     if bot.macro:
         keys, c = bot.macro[0]
         if c <= K: bot.macro.pop(0)
         else: bot.macro[0] = (keys, c - K)
     else: keys = bot.step(hk) or 0
     e.set_keys(keys); e.run(K); hk = e.hooks()
-    if hk['mode_name'] == 'title': grab('title')
-    if hk['mode_name'] == 'town' and hk['menu_name'] == 'none' and i > 30: grab('town')
-    if hk['menu_name'] == 'healer': grab('healer')
-    if hk['mode_name'] == 'dungeon' and hk['menu_name'] == 'none' and hk['nmon'] and not bot.macro:
+    m = hk['mode_name']
+    if m == 'title' and menus: save('title')
+    if m == 'class' and menus and not bot.macro:
+        for _ in range(cls): pass
+        save('class-select')
+    if m == 'town' and hk['menu_name'] == 'none' and not smith_done and i > 20:
+        bot.load_map(hk)
+        k = bot.go(hk, [(23, 6)])
+        e.set_keys(k or 0); e.run(K)
+        if bot.pcell(e.hooks()) == (23, 6):
+            tap('A'); save('menu-smith'); tap('R'); save('menu-smith-sell'); tap('B'); smith_done = True
+        hk = e.hooks(); continue
+    if m == 'town' and hk['menu_name'] == 'none' and i > 20: save('town')
+    if hk['menu_name'] == 'healer' and menus: save('menu-healer')
+    if m == 'dungeon' and hk['menu_name'] == 'none' and not bot.macro:
         ms = e.monsters(hk)
-        close = [m for m in ms if abs(m['x'] - hk['px']) < 70 and abs(m['y'] - hk['py']) < 50]
-        if len(close) >= 3 and hk['floor'] >= 2: grab('fight%d' % hk['floor'])
-        if any(m['flags'] & 4 for m in close): grab('elite')
-        if hk['floor'] == 5 and 0 < hk['boss_hp'] < 2000: grab('boss')
-    if hk['mode_name'] == 'dungeon' and hk['menu_name'] == 'none' and not bot.macro and hk['bag_count'] >= 4 and 'bag' not in shots and hk['nmon']:
-        ms = e.monsters(hk)
-        if not any(abs(m['x'] - hk['px']) < 120 and abs(m['y'] - hk['py']) < 120 for m in ms):
-            e.press('START'); e.run(3); e.press(); e.run(3)
-            for _ in range(7): e.press('DOWN'); e.run(2); e.press(); e.run(2)
-            grab('bag'); e.press('R'); e.run(2); e.press(); e.run(3); grab('hero'); e.press('R'); e.run(2); e.press(); e.run(3); grab('skills')
-            e.press('B'); e.run(2); e.press(); e.run(3)
-            e.press('SELECT'); e.run(2); e.press(); e.run(3); grab('map'); e.press('B'); e.run(2); e.press(); e.run(3)
-    if hk['mode_name'] == 'victory': e.run(4); grab('victory'); break
-order = ['title', 'town', 'healer', 'fight2', 'fight3', 'elite', 'fight4', 'bag', 'skills', 'map', 'boss', 'victory']
-got = [shots[n] for n in order if n in shots]
-print('captured', [n for n in order if n in shots])
-cols = 4; rows = (len(got) + cols - 1) // cols
-W = Image.new('RGB', (cols * 244, rows * 164), (20, 20, 24))
-for j, s in enumerate(got): W.paste(s, ((j % cols) * 244 + 2, (j // cols) * 164 + 2))
-W = W.resize((W.width * 2, W.height * 2), Image.NEAREST)
-out = sys.argv[3] if len(sys.argv) > 3 else 'build/screens.png'
-W.save(out); print(out)
+        close = [mm for mm in ms if abs(mm['x'] - hk['px']) < 80 and abs(mm['y'] - hk['py']) < 56]
+        f = hk['floor']
+        if len(close) >= 3 and f < 5: save('%s-floor%d' % (CN, f))
+        if any(mm['flags'] & 4 for mm in close): save('%s-elite' % CN)
+        if f == 5 and 0 < hk['boss_hp'] < 1600: save('%s-boss' % CN)
+        if menus and hk['bag_count'] >= 5 and 'menu-bag' not in shots and not any(abs(mm['x'] - hk['px']) < 140 and abs(mm['y'] - hk['py']) < 140 for mm in ms):
+            tap('START'); tap('DOWN', 8); save('menu-bag'); tap('R'); save('menu-hero'); tap('R'); save('menu-skills'); tap('B')
+            tap('SELECT'); save('menu-map'); tap('B')
+    if m == 'victory': e.run(4); save('victory'); break
+print(sorted(shots))

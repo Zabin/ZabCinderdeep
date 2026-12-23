@@ -10,11 +10,12 @@ u8 tmap[TOWN_H * TOWN_W] EWRAM;
 u8 *cmap; int cmap_w, cmap_h;
 s16 stairs_cx, stairs_cy, entry_cx, entry_cy;
 static u16 bgbuf[32 * 32] EWRAM;
-static u8 dist[MAP_H * MAP_W] EWRAM;
+static u16 dist[MAP_H * MAP_W] EWRAM;
 
 static const u8 SOLID[MT_COUNT] = {
     [MT_VOID] = 1, [MT_WALLTOP] = 1, [MT_WALLFACE] = 1, [MT_WALLTORCH] = 1, [MT_HOUSE] = 1, [MT_WINDOW] = 1,
     [MT_ROOF] = 1, [MT_WATER] = 1, [MT_FENCE] = 1, [MT_TREE] = 1, [MT_BRAZIER] = 1, [MT_DOOR] = 1,
+    [MT_CAVETOP] = 1, [MT_CAVEFACE] = 1, [MT_POOL] = 1,
 };
 
 void world_init_gfx(void) {
@@ -66,7 +67,7 @@ void gen_town(void) {
 }
 
 typedef struct { u8 x, y, w, h; } Room;
-static Room rooms[12];
+static Room rooms[16];
 static int nrooms;
 
 static void carve(int x, int y) { if (x > 0 && y > 0 && x < MAP_W - 1 && y < MAP_H - 1) dmap[y * MAP_W + x] = MT_FLOOR0; }
@@ -83,20 +84,21 @@ static void corridor(int x0, int y0, int x1, int y1) {
     carve(x, y); carve(x + 1, y); carve(x, y + 1); carve(x + 1, y + 1);
 }
 
+static u8 lava_blocks;
 static void bfs_from(int sx, int sy) {
     static u16 q[MAP_W * MAP_H] EWRAM;
-    memset(dist, 255, sizeof(dist));
+    memset(dist, 255, sizeof(dist));  // 0xFFFF = unreached
     int h = 0, t = 0;
     dist[sy * MAP_W + sx] = 0; q[t++] = sy * MAP_W + sx;
     while (h < t) {
-        int c = q[h++], cx = c % MAP_W, cy = c / MAP_W, d = dist[c];
+        int c = q[h++], cx = c % MAP_W, cy = c / MAP_W; u16 d = dist[c];
         static const s8 D[4][2] = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}};
         for (int i = 0; i < 4; i++) {
             int nx = cx + D[i][0], ny = cy + D[i][1];
             if (nx < 0 || ny < 0 || nx >= MAP_W || ny >= MAP_H) continue;
             int n = ny * MAP_W + nx;
-            if (dist[n] != 255 || SOLID[dmap[n]]) continue;
-            dist[n] = d < 254 ? d + 1 : 254; q[t++] = n;
+            if (dist[n] != 0xFFFF || SOLID[dmap[n]] || (lava_blocks && dmap[n] == MT_LAVA)) continue;
+            dist[n] = d + 1; q[t++] = n;
         }
     }
 }
@@ -105,8 +107,9 @@ static void bake_walls(void) {
     for (int y = 0; y < MAP_H; y++)
         for (int x = 0; x < MAP_W; x++) {
             u8 *c = &dmap[y * MAP_W + x];
-            if (*c != MT_WALLTOP) continue;
-            if (y + 1 < MAP_H && !SOLID[dmap[(y + 1) * MAP_W + x]]) *c = ((x * 7 + y * 13 + floor_no) % 9 == 0) ? MT_WALLTORCH : MT_WALLFACE;
+            if (*c != MT_WALLTOP && *c != MT_CAVETOP) continue;
+            if (y + 1 < MAP_H && !SOLID[dmap[(y + 1) * MAP_W + x]])
+                *c = *c == MT_CAVETOP ? MT_CAVEFACE : ((x * 7 + y * 13 + floor_no) % 9 == 0) ? MT_WALLTORCH : MT_WALLFACE;
         }
 }
 
@@ -124,16 +127,112 @@ static void gen_boss_floor(void) {
     spawn_monster(MON_WARDEN, 24, 15, MF_BOSS, TRAIT_NONE, 0);
 }
 
+static u8 is_cave_floor(int m) { return m == MT_CAVE0 || m == MT_CAVE1; }
+
+static void cave_pack(int f, int cx, int cy, u8 flags, u8 trait, u8 pack, int n) {
+    int type = FLOOR_MONS[f][rndr(0, 3)];
+    for (int k = 0, tries = 0; k < n && tries < 40; tries++) {
+        int x = cx + rndr(-3, 3), y = cy + rndr(-3, 3);
+        if (x <= 0 || y <= 0 || x >= MAP_W - 1 || y >= MAP_H - 1 || !is_cave_floor(dmap[y * MAP_W + x])) continue;
+        u8 fl = flags; if (flags == MF_ELITE && k > 0) fl = MF_MINION;
+        spawn_monster((k == 0 || flags) ? type : FLOOR_MONS[f][rndr(0, 3)], x, y, fl, fl & MF_ELITE ? trait : 0, pack);
+        k++;
+    }
+}
+
+static int gen_caves(int f) {
+    u16 *tmp = dist;
+    for (int y = 0; y < MAP_H; y++)
+        for (int x = 0; x < MAP_W; x++)
+            dmap[y * MAP_W + x] = (x < 2 || y < 2 || x >= MAP_W - 2 || y >= MAP_H - 2 || rndr(0, 99) < 45) ? MT_CAVETOP : MT_CAVE0;
+    for (int it = 0; it < 5; it++) {
+        for (int y = 1; y < MAP_H - 1; y++)
+            for (int x = 1; x < MAP_W - 1; x++) {
+                int w = 0;
+                for (int dy = -1; dy <= 1; dy++) for (int dx = -1; dx <= 1; dx++) w += dmap[(y + dy) * MAP_W + x + dx] == MT_CAVETOP;
+                tmp[y * MAP_W + x] = (w >= 5) ? MT_CAVETOP : MT_CAVE0;
+            }
+        for (int y = 1; y < MAP_H - 1; y++) for (int x = 1; x < MAP_W - 1; x++) dmap[y * MAP_W + x] = tmp[y * MAP_W + x];
+    }
+    // keep the largest connected cave
+    static u8 label[MAP_W * MAP_H] EWRAM;
+    memset(label, 0, sizeof(label));
+    int best = 0, bestn = 0, sx = 0, sy = 0;
+    for (int i = 0; i < MAP_W * MAP_H; i++) {
+        if (dmap[i] != MT_CAVE0 || label[i]) continue;
+        bfs_from(i % MAP_W, i / MAP_W);
+        int n = 0; for (int j = 0; j < MAP_W * MAP_H; j++) if (dist[j] != 0xFFFF) { label[j] = 1; n++; }
+        if (n > bestn) { bestn = n; best = i; }
+    }
+    if (bestn < 900) return 0;
+    bfs_from(best % MAP_W, best / MAP_W);
+    for (int i = 0; i < MAP_W * MAP_H; i++) if (dmap[i] == MT_CAVE0 && dist[i] == 0xFFFF) dmap[i] = MT_CAVETOP;
+    // entry: a random open cell; stairs: the farthest cell from it
+    for (;;) { int i = rndr(0, MAP_W * MAP_H - 1); if (dmap[i] == MT_CAVE0) { sx = i % MAP_W; sy = i / MAP_W; if (!SOLID[dmap[(sy + 1) * MAP_W + sx]]) break; } }
+    entry_cx = sx; entry_cy = sy;
+    bfs_from(sx, sy);
+    int far = 0, fd = 0;
+    for (int i = 0; i < MAP_W * MAP_H; i++) if (dist[i] != 0xFFFF && dist[i] > fd) { fd = dist[i]; far = i; }
+    stairs_cx = far % MAP_W; stairs_cy = far / MAP_W;
+    for (int i = 0; i < MAP_W * MAP_H; i++) if (dmap[i] == MT_CAVE0 && (rnd() & 7) == 0) dmap[i] = MT_CAVE1;
+    // lava pools (walkable, but they burn); a pool that would cut the lava-free way to the stairs is undone
+    static u16 base[MAP_W * MAP_H] EWRAM;
+    memcpy(base, dist, sizeof(base));
+    for (int k = 0; k < 6; k++) {
+        int i = rndr(0, MAP_W * MAP_H - 1);
+        if (!is_cave_floor(dmap[i]) || base[i] < 8 || abs((int)base[i] - fd) < 6) continue;
+        int cx = i % MAP_W, cy = i / MAP_W, r = rndr(1, 2);
+        u16 changed[25]; int nc = 0;
+        for (int y = cy - r; y <= cy + r; y++) for (int x = cx - r; x <= cx + r; x++)
+            if (x > 0 && y > 0 && x < MAP_W - 1 && y < MAP_H - 1 && is_cave_floor(dmap[y * MAP_W + x]) && (abs(x - cx) + abs(y - cy) <= r + 1) && nc < 25) {
+                changed[nc++] = y * MAP_W + x; dmap[y * MAP_W + x] = MT_LAVA;
+            }
+        lava_blocks = 1; bfs_from(sx, sy); lava_blocks = 0;
+        if (dist[stairs_cy * MAP_W + stairs_cx] == 0xFFFF) for (int j = 0; j < nc; j++) dmap[changed[j]] = MT_CAVE0;
+    }
+    memcpy(dist, base, sizeof(base));
+    dmap[sy * MAP_W + sx] = MT_ENTRY;
+    dmap[stairs_cy * MAP_W + stairs_cx] = MT_STAIRS;
+    if (f == 4) for (int d = 0; d < 8; d++) {
+        static const s8 DX[8] = {1, -1, 0, 0, 1, -1, 1, -1}, DY[8] = {0, 0, 1, -1, 1, 1, -1, -1};
+        int x = sx + DX[d] * 2, y = sy + DY[d] * 2;
+        if (is_cave_floor(dmap[y * MAP_W + x])) { dmap[y * MAP_W + x] = MT_WAYSTONE; break; }
+    }
+    bake_walls();
+    cmap = dmap; cmap_w = MAP_W; cmap_h = MAP_H;
+    // monster packs spread through the cave, an elite pack near the stairs
+    int packs = 0;
+    for (int tries = 0; tries < 400 && packs < 12; tries++) {
+        int i = rndr(0, MAP_W * MAP_H - 1);
+        if (!is_cave_floor(dmap[i]) || dist[i] < 10) continue;
+        u8 fl = rndr(0, 99) < 22 ? MF_CHAMP : 0;
+        cave_pack(f, i % MAP_W, i / MAP_W, fl, 0, packs + 1, rndr(2, 4) + 1);
+        packs++;
+    }
+    for (int tries = 0; tries < 400; tries++) {
+        int i = rndr(0, MAP_W * MAP_H - 1);
+        if (!is_cave_floor(dmap[i]) || dist[i] * 5 < fd * 4) continue;
+        cave_pack(f, i % MAP_W, i / MAP_W, MF_ELITE, rndr(1, 4), 20, 4); break;
+    }
+    for (int k = 0, tries = 0; k < 3 && tries < 200; tries++) {
+        int i = rndr(0, MAP_W * MAP_H - 1);
+        if (!is_cave_floor(dmap[i]) || dist[i] < 12) continue;
+        place_ground(G_CHEST, (i % MAP_W) * 16 + 8, (i / MAP_W) * 16 + 10, 0, 0); k++;
+    }
+    return 1;
+}
+
 void gen_floor(int f) {
     floor_no = f;
     actors_clear();
     memset(dseen, 0, sizeof(dseen));
     if (f >= 5) { gen_boss_floor(); return; }
+    if (f == 3 || f == 4) { while (!gen_caves(f)) actors_clear(); return; }
     for (;;) {
         for (int i = 0; i < MAP_W * MAP_H; i++) dmap[i] = MT_WALLTOP;
         nrooms = 0;
-        for (int tries = 0; tries < 200 && nrooms < 10; tries++) {
-            int w = rndr(5, 10), h = rndr(4, 8);
+        for (int tries = 0; tries < 300 && nrooms < 14; tries++) {
+            int w = rndr(5, 11), h = rndr(4, 9);
             int x = rndr(2, MAP_W - w - 3), y = rndr(2, MAP_H - h - 3);
             int ok = 1;
             for (int i = 0; i < nrooms && ok; i++) {
@@ -169,10 +268,16 @@ void gen_floor(int f) {
     int far = 1, fd = -1;
     for (int i = 1; i < nrooms; i++) {
         int c = (rooms[i].y + rooms[i].h / 2) * MAP_W + rooms[i].x + rooms[i].w / 2;
-        if (dist[c] != 255 && dist[c] > fd) { fd = dist[c]; far = i; }
+        if (dist[c] != 0xFFFF && dist[c] > fd) { fd = dist[c]; far = i; }
     }
     stairs_cx = rooms[far].x + rooms[far].w / 2; stairs_cy = rooms[far].y + rooms[far].h / 2;
     dmap[stairs_cy * MAP_W + stairs_cx] = MT_STAIRS;
+    for (int i = 1; i < nrooms; i++) {
+        Room *r = &rooms[i];
+        if (f == 2 && i % 3 == 0 && i != far && r->w >= 7 && r->h >= 6)
+            for (int y = r->y + 2; y < r->y + r->h - 2; y++) for (int x = r->x + 2; x < r->x + r->w - 2; x++) dmap[y * MAP_W + x] = MT_POOL;
+        if (f == 1 && (rnd() & 1)) dmap[(r->y + r->h - 1) * MAP_W + r->x + r->w - 1] = MT_BONES;
+    }
     if (f == 2 || f == 4) {
         int wx = s->x + 1, wy = s->y + 1;
         if (wx == entry_cx && wy == entry_cy) wx++;

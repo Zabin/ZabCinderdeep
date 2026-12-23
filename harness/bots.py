@@ -7,17 +7,28 @@ MT = {}
 for line in open(os.path.join(ROOT, 'src', 'art.h')):
     m = re.match(r'#define MT_(\w+) (\d+)', line)
     if m and m.group(1) != 'COUNT': MT[m.group(1)] = int(m.group(2))
-SOLID = {MT[n] for n in ('VOID', 'WALLTOP', 'WALLFACE', 'WALLTORCH', 'HOUSE', 'WINDOW', 'ROOF', 'WATER', 'FENCE', 'TREE', 'BRAZIER', 'DOOR')}
-BASE_SLOT = [0] * 10 + [1, 1, 2, 2, 3, 3, 4, 4, 5, 5]
-CASTER_BASES = {3, 4, 8, 9}
-SKILL_COST = {0: [2, 3, 5, 0, 6, 6], 1: [2, 5, 8, 0, 6, 4]}
+SOLID = {MT[n] for n in ('VOID', 'WALLTOP', 'WALLFACE', 'WALLTORCH', 'HOUSE', 'WINDOW', 'ROOF', 'WATER', 'FENCE', 'TREE', 'BRAZIER', 'DOOR', 'CAVETOP', 'CAVEFACE', 'POOL')}
+AVOID = SOLID | {MT['LAVA']}
+BASE_SLOT = [0] * 18 + [1] * 3 + [2] * 3 + [3] * 3 + [4] * 3 + [5] * 3 + [6] * 3
+CASTER_BASES = {3, 4, 9, 10, 15, 16}
+BOW_BASES = {5, 11, 17}
+BASE_TIER = [1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 3, 3, 3, 3, 3, 3] + [1, 2, 3] * 6
+SKILL_COST = {0: [2, 3, 5, 0, 6, 6, 4, 6, 8], 1: [2, 5, 8, 0, 6, 4, 5, 6, 12], 2: [1, 4, 8, 4, 5, 8, 0, 0, 5]}
+SKILL_REQ = [1, 4, 8] * 3
+PASSIVE = {0: {3}, 1: {3}, 2: {6, 7}}
+# which learned skills go on B (main attack) and R (situational)
+BEST_B = {0: {0, 8}, 1: {0, 8}, 2: {0, 2}}
+BEST_R = {0: {7, 1}, 1: {7, 1}, 2: {1, 3}}
 # skill plans (order of points) per class
-SKILL_PLAN = {0: [0, 3, 1, 4, 0, 1, 2, 2, 2, 3, 0, 2, 5, 4], 1: [0, 3, 1, 0, 4, 1, 2, 2, 2, 1, 3, 2, 4, 5]}
-PLAYER_EQUIP, PLAYER_BAG = 104, 176
+SKILL_PLAN = {0: [0, 3, 6, 1, 7, 0, 7, 2, 2, 8, 2, 8, 3, 4], 1: [0, 3, 6, 1, 7, 7, 2, 8, 8, 2, 1, 3, 4, 5],
+              2: [0, 6, 1, 7, 3, 1, 2, 2, 6, 7, 2, 1, 0, 8]}
+PLAYER_EQUIP, PLAYER_BAG = 122, 206
+NSLOT = 7
 GK = dict(ITEM=0, GOLD=1, LIFEPOT=2, MANAPOT=3, SHARD=4, CHEST=5, PORTAL=6)
 TOWN = dict(healer=(6, 6), smith=(23, 6), stash=(7, 14), waystone=(14, 8), mine=(14, 20), portal=(16, 9), start=(14, 11))
 
-def bfs(cells, w, h, start, goals, limit=4000):
+def bfs(cells, w, h, start, goals, limit=6000, avoid=None):
+    avoid = AVOID if avoid is None else avoid
     """Shortest path over walkable cells. goals: set of cells. Returns list of cells (excluding start)."""
     if start in goals: return []
     prev = {start: None}; q = collections.deque([start]); n = 0
@@ -29,7 +40,7 @@ def bfs(cells, w, h, start, goals, limit=4000):
             if nx < 0 or ny < 0 or nx >= w or ny >= h: continue
             nc = (nx, ny)
             if nc in prev: continue
-            if cells[ny * w + nx] in SOLID and nc not in goals: continue
+            if cells[ny * w + nx] in avoid and nc not in goals: continue
             prev[nc] = c
             if nc in goals:
                 path = [nc]
@@ -78,6 +89,7 @@ class Bot:
         if not goals: return 0
         if self.goal != goals or not self.path or self.path[0] == start or (self.path and abs(self.path[0][0] - start[0]) + abs(self.path[0][1] - start[1]) > 1):
             p = bfs(self.cells, self.w, self.h, start, goals)
+            if p is None: p = bfs(self.cells, self.w, self.h, start, goals, avoid=SOLID)  # cross lava if there is no other way
             if p is None: return None
             self.path = p; self.goal = goals
         if not self.path:
@@ -98,16 +110,18 @@ class Bot:
         return True
 
     def read_items(self, hk):
-        raw = self.e.read(hk['player_addr'] + PLAYER_EQUIP, 12 * 22)
-        items = [raw[i * 12:(i + 1) * 12] for i in range(22)]
-        return items[:6], items[6:]
+        raw = self.e.read(hk['player_addr'] + PLAYER_EQUIP, 12 * (NSLOT + 16))
+        items = [raw[i * 12:(i + 1) * 12] for i in range(NSLOT + 16)]
+        return items[:NSLOT], items[NSLOT:]
 
     def item_score(self, it, slot):
         if it[0] == 0xFF: return -1
+        if it[0] >= len(BASE_SLOT): return -1
         if slot == 0:
-            caster = it[0] in CASTER_BASES
-            if (self.cls == 1) != caster: return 0
-        return it[1] * 10 + it[2] + (5 if it[0] % 2 == 1 and slot != 0 else 0)
+            want = CASTER_BASES if self.cls == 1 else BOW_BASES if self.cls == 2 else None
+            if want is not None and it[0] not in want: return 0
+            if want is None and (it[0] in CASTER_BASES or it[0] in BOW_BASES): return 0
+        return it[1] * 10 + BASE_TIER[it[0]] * 8 + it[2]
 
     def pick_objective(self, hk, gs, mons):
         want = []
@@ -137,24 +151,25 @@ class Bot:
         self.queue((KEY[key], hold), (0, gap))
 
     def spend_skill(self, hk):
-        sk = [hk['s%d' % i] for i in range(6)]
+        sk = [hk['s%d' % i] for i in range(9)]
         plan = SKILL_PLAN[self.cls]
         need = collections.Counter(); target = None
         for s in plan:
             need[s] += 1
             if sk[s] >= need[s] + (1 if s == 0 else 0): continue
-            req = [1, 4, 8, 1, 4, 8][s]
+            req = SKILL_REQ[s]
             if hk['level'] >= req and sk[s] < 5 and (s % 3 == 0 or sk[s - 1] > 0):
                 target = s; break
         if target is None:
-            for s in range(6):
-                if hk['level'] >= [1, 4, 8, 1, 4, 8][s] and sk[s] < 5 and (s % 3 == 0 or sk[s - 1] > 0): target = s; break
+            for s in range(9):
+                if hk['level'] >= SKILL_REQ[s] and sk[s] < 5 and (s % 3 == 0 or sk[s - 1] > 0): target = s; break
         if target is None: return False
         self.tap('START'); self.tap('R'); self.tap('R')
         for _ in range(target): self.tap('DOWN')
         self.tap('A')
-        if target in (1, 2) and hk['skillR'] < 0 and target != hk['skillB']: self.tap('START')
-        if target == 2: self.tap('SELECT')   # put the strongest skill on B
+        if target not in PASSIVE[self.cls]:
+            if target in BEST_B[self.cls]: self.tap('SELECT')
+            elif target in BEST_R[self.cls]: self.tap('START')
         self.tap('B')
         return True
 
@@ -165,7 +180,7 @@ class Bot:
             slot = BASE_SLOT[it[0]]
             if self.item_score(it, slot) > self.item_score(eq[slot], slot) and self.item_score(it, slot) > 0:
                 self.tap('START')
-                idx = 6 + bi
+                idx = NSLOT + bi
                 for _ in range(idx): self.tap('DOWN', 1, 2)
                 self.tap('A'); self.tap('B')
                 return True
@@ -229,7 +244,7 @@ class Careful(Bot):
         m = hk['mode_name']
         if m == 'title': return KEY['START'] if self.rng.random() < 0.5 else 0
         if m == 'class':
-            if self.cls == 1: self.tap('RIGHT', 2, 4)
+            for _ in range(self.cls): self.tap('RIGHT', 2, 4)
             self.tap('A', 2, 4); return 0
         if m == 'dead': self.portal_open = False; self.town_plan = None; return KEY['A'] if hk['frame'] % 8 < 4 else 0
         if m == 'victory': return KEY['A'] if hk['frame'] % 8 < 4 else 0
@@ -263,7 +278,7 @@ class Careful(Bot):
         if self.potion_cd: self.potion_cd -= 1
         if hpf < self.drink_at and hk['lifepots'] and not self.potion_cd:
             self.potion_cd = 20; return KEY['L']
-        if self.cls == 1 and hk['mp'] < 6 and hk['manapots'] and hk['hp'] >= hk['hpmax'] and not self.potion_cd:
+        if self.cls in (1, 2) and hk['mp'] < 6 and hk['manapots'] and hk['hp'] >= hk['hpmax'] and not self.potion_cd:
             self.potion_cd = 20; return KEY['L']
         mons = self.e.monsters(hk)
         near = [(abs(mm['x'] - px) + abs(mm['y'] - 6 - py), mm) for mm in mons]
@@ -315,12 +330,12 @@ class Careful(Bot):
                         sx = -1 if tx > px else 1 if tx < px else self.rng.choice((-1, 1))
                         sy = -1 if ty > py else 1 if ty < py else self.rng.choice((-1, 1))
                         return self.steer(hk, hk['px'] + sx * 16, hk['py'] + sy * 16)
-                    if sk >= 0 and hk['mp'] >= SKILL_COST[1][sk] + 1: return KEY['B']
+                    if sk >= 0 and hk['mp'] >= SKILL_COST[self.cls][sk] + 1: return KEY['B']
                     return KEY['A']
                 if d < 100 and los:
                     sk, sr = hk['skillB'], hk['skillR']
-                    if sr >= 0 and hk['mp'] >= SKILL_COST[1][sr] + 2 and (len(threat) >= 3 or big) and self.rng.random() < 0.4: return KEY['R']
-                    if sk >= 0 and hk['mp'] >= SKILL_COST[1][sk] + 1 and self.rng.random() < 0.7: return KEY['B']
+                    if sr >= 0 and hk['mp'] >= SKILL_COST[self.cls][sr] + 2 and (len(threat) >= 3 or big) and self.rng.random() < 0.4: return KEY['R']
+                    if sk >= 0 and hk['mp'] >= SKILL_COST[self.cls][sk] + 1 and self.rng.random() < 0.7: return KEY['B']
                     return KEY['A']
                 k = self.go(hk, [(tx // 16, (ty + 4) // 16)], exact=(tx, ty + 6))
                 return k or 0

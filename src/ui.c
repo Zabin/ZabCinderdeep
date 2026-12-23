@@ -4,15 +4,18 @@
 
 #define SB1 SCREENBLOCK(29)
 u8 menu_cursor;
-static u8 menu_tab, menu_scroll, shop_mode;
+static u8 menu_scroll, shop_mode;
 static char msgbuf[31]; static u8 msgpal; static u16 msgtime;
 Item stash[BAG_SIZE] EWRAM;
 Item shop[6] EWRAM;
-static const char *const SKILL_NAMES[2][6] = {
-    {"CLEAVE", "SHIELD BASH", "WHIRL", "IRON SKIN", "RALLY CRY", "BULWARK"},
-    {"EMBER BOLT", "FLAME WAVE", "METEOR SEED", "WARM BLOOD", "CINDER WARD", "ASH STEP"}};
-static const u8 SKILL_REQ[6] = {1, 4, 8, 1, 4, 8};
-static const char *const SLOT_NAMES[6] = {"WEAPON", "HELM", "BODY", "GLOVES", "BOOTS", "RING"};
+static const char *const SKILL_NAMES[CLS_COUNT][NSKILL] = {
+    {"CLEAVE", "SHIELD BASH", "WHIRL", "IRON SKIN", "RALLY CRY", "BULWARK", "CHARGE", "GROUND STOMP", "EARTHSPLITTER"},
+    {"EMBER BOLT", "FLAME WAVE", "METEOR SEED", "WARM BLOOD", "CINDER WARD", "ASH STEP", "FIRE RING", "LIVING FLAME", "FIRESTORM"},
+    {"QUICK SHOT", "SPLIT ARROW", "ARROW RAIN", "SPIKE TRAP", "SNARE", "BLAST TRAP", "KEEN EYE", "EVASION", "SHADOW STEP"}};
+static const char *const TREE_NAMES[CLS_COUNT][3] = {{"BLADE", "IRON", "WRATH"}, {"FIRE", "WARD", "PYRE"}, {"BOW", "TRAPS", "SHADOW"}};
+static const char *const CLASS_NAMES[CLS_COUNT] = {"VANGUARD", "ASHCALLER", "STALKER"};
+static const u8 SKILL_REQ[NSKILL] = {1, 4, 8, 1, 4, 8, 1, 4, 8};
+static const char *const SLOT_NAMES[SLOT_COUNT] = {"WEAPON", "HELM", "BODY", "GLOVES", "BOOTS", "RING", "AMULET"};
 
 void ui_init(void) {
     dma3_copy32((void *)CHARBLOCK(1), tiles_ui, UI_TILE_COUNT * 8);
@@ -59,30 +62,31 @@ void hud_draw(void) {
 }
 
 // ---- minimap ----
-static u32 mapt[144 * 8] EWRAM;
+#define MAPT 16
+static u32 mapt[MAPT * MAPT * 8] EWRAM;
 static void map_px(int x, int y, int c) {
-    int t = (y >> 3) * 12 + (x >> 3);
+    int t = (y >> 3) * MAPT + (x >> 3);
     u32 *w = &mapt[t * 8 + (y & 7)];
     int sh = (x & 7) * 4; *w = (*w & ~(15u << sh)) | ((u32)c << sh);
 }
 static void draw_map(void) {
     fill_panel();
-    text(9, 2, "HOLLOW MINE", 15); textn(21, 2, floor_no, 15);
-    for (int i = 0; i < 144 * 8; i++) mapt[i] = 0x11111111;
+    text(9, 0, "HOLLOW MINE", 15); textn(21, 0, floor_no, 15);
+    for (int i = 0; i < MAPT * MAPT * 8; i++) mapt[i] = 0x11111111;
     int pcx = FX_PX(pl.x) >> 4, pcy = FX_PX(pl.y) >> 4;
     for (int y = 0; y < MAP_H; y++)
         for (int x = 0; x < MAP_W; x++) {
             if (!dseen[y * MAP_W + x]) continue;
             int m = dmap[y * MAP_W + x], c;
-            if (m == MT_STAIRS) c = 9; else if (m == MT_ENTRY) c = 12; else if (m == MT_WAYSTONE) c = 7;
+            if (m == MT_STAIRS) c = 9; else if (m == MT_ENTRY) c = 12; else if (m == MT_WAYSTONE) c = 7; else if (m == MT_LAVA) c = 10; else if (m == MT_POOL) c = 8;
             else if (cell_solid(x, y)) { c = 13; int any = 0; for (int k = 0; k < 4; k++) { int nx = x + (k == 0) - (k == 1), ny = y + (k == 2) - (k == 3); if (nx >= 0 && ny >= 0 && nx < MAP_W && ny < MAP_H && !cell_solid(nx, ny)) any = 1; } if (!any) continue; }
             else c = 4;
             map_px(x * 2, y * 2, c); map_px(x * 2 + 1, y * 2, c); map_px(x * 2, y * 2 + 1, c); map_px(x * 2 + 1, y * 2 + 1, c);
         }
-    for (int dy = -1; dy <= 2; dy++) for (int dx = -1; dx <= 2; dx++) if (pcx * 2 + dx >= 0 && pcy * 2 + dy >= 0 && pcx * 2 + dx < 96 && pcy * 2 + dy < 96) map_px(pcx * 2 + dx, pcy * 2 + dy, 5);
-    dma3_copy32((void *)(CHARBLOCK(1) + UI_MAPBASE * 16), mapt, 144 * 8);
-    for (int ty = 0; ty < 12; ty++) for (int tx = 0; tx < 12; tx++) SB1[(4 + ty) * 32 + 9 + tx] = (UI_MAPBASE + ty * 12 + tx) | (15 << 12);
-    text(4, 17, "ANY BUTTON TO CLOSE", 11);
+    for (int dy = -1; dy <= 2; dy++) for (int dx = -1; dx <= 2; dx++) if (pcx * 2 + dx >= 0 && pcy * 2 + dy >= 0 && pcx * 2 + dx < MAP_W * 2 && pcy * 2 + dy < MAP_H * 2) map_px(pcx * 2 + dx, pcy * 2 + dy, 5);
+    dma3_copy32((void *)(CHARBLOCK(1) + UI_MAPBASE * 16), mapt, MAPT * MAPT * 8);
+    for (int ty = 0; ty < MAPT; ty++) for (int tx = 0; tx < MAPT; tx++) SB1[(2 + ty) * 32 + 7 + tx] = (UI_MAPBASE + ty * MAPT + tx) | (15 << 12);
+    text(5, 19, "ANY BUTTON TO CLOSE", 11);
 }
 
 // ---- menus ----
@@ -136,7 +140,7 @@ void menu_draw(void) {
         else text(1, 13, "OPENS A PORTAL TO TOWN", 15);
         text(0, 19, "A:USE B:BACK SEL:DROP", 11);
     } else if (menu == MENU_HERO) {
-        text(1, 2, pl.cls == CLS_VANGUARD ? "VANGUARD" : "ASHCALLER", 13); text(14, 2, "LEVEL", 15); textn(20, 2, pl.level, 15);
+        text(1, 2, CLASS_NAMES[pl.cls], 13); text(14, 2, "LEVEL", 15); textn(20, 2, pl.level, 15);
         text(1, 3, "XP", 11); textn(4, 3, pl.xp, 15); text(12, 3, "NEXT", 11); textn(17, 3, xp_need(pl.level), 15);
         static const char *const SN[4] = {"MIGHT", "AGILITY", "WILL", "VIGOR"};
         u8 sv[4] = {pl.might, pl.agi, pl.will, pl.vig};
@@ -145,22 +149,25 @@ void menu_draw(void) {
         text(15, 7, "ARMOR", 11); textn(22, 7, pl.armor, 15); text(15, 8, "DODGE%", 11); textn(22, 8, pl.dodge, 15);
         text(1, 10, "DAMAGE", 11); textn(10, 10, pl.dlo * pl.dmg_pct / 100, 15); text(13, 10, "-", 15); textn(14, 10, pl.dhi * pl.dmg_pct / 100 + pl.firedmg_hi, 15);
         text(1, 11, "SPELL%", 11); textn(10, 11, pl.spell_pct, 15); text(15, 11, "ATK SPD+", 11); textn(24, 11, pl.atkspd, 15);
-        text(1, 12, "FIRE RES%", 11); textn(10, 12, pl.fireres, 15); text(15, 12, "MAGIC FIND", 11); textn(26, 12, pl.mf_pct, 15);
+        text(1, 12, "FIRE RES%", 11); textn(10, 12, pl.fireres, 15); text(1, 13, "CRIT%", 11); textn(10, 13, pl.crit, 15); text(15, 12, "MAGIC FIND", 11); textn(26, 12, pl.mf_pct, 15);
         text(1, 14, "KILLS", 11); textn(10, 14, hooks.kills, 15); text(15, 14, "DEEPEST", 11); textn(24, 14, deepest, 15);
         text(1, 16, "STATS RISE BY THEMSELVES", 11); text(1, 17, "AS YOU LEVEL.", 11);
     } else if (menu == MENU_SKILLS) {
-        text(1, 2, "POINTS", 11); textn(8, 2, pl.skillpts, pl.skillpts ? 12 : 15);
-        for (int s = 0; s < 6; s++) {
-            int row = 4 + s * 2 + (s >= 3);
+        text(1, 1, "POINTS", 11); textn(8, 1, pl.skillpts, pl.skillpts ? 12 : 15);
+        if (pl.allskills) { text(12, 1, "ALL SKILLS +", 14); textn(24, 1, pl.allskills, 14); }
+        for (int s = 0; s < NSKILL; s++) {
+            int row = 3 + s + s / 3;
+            if (s % 3 == 0) text(24, row, TREE_NAMES[pl.cls][s / 3], 11);
             if (s == menu_cursor) SB1[row * 32] = UI_CURSOR | (15 << 12);
             text(1, row, SKILL_NAMES[pl.cls][s], pl.skill[s] ? 15 : 11);
-            textn(14, row, pl.skill[s], 15); text(15, row, "/5", 11);
+            textn(15, row, pl.skill[s], 15); text(16, row, "/5", 11);
             if (pl.level < SKILL_REQ[s]) { text(19, row, "LV", 11); textn(21, row, SKILL_REQ[s], 11); }
-            if (pl.skillB == s) text(25, row, "B", 13);
-            if (pl.skillR == s) text(27, row, "R", 13);
+            else if (skill_is_passive(s)) text(19, row, "P", 11);
+            if (pl.skillB == s) text(19, row, "B", 13);
+            if (pl.skillR == s) text(21, row, "R", 13);
         }
-        text(0, 18, "A:LEARN SEL:SET B ST:SET R", 11);
-        text(0, 19, "B:BACK", 11);
+        text(0, 17, "A:LEARN SEL:SET B ST:SET R", 11);
+        text(0, 18, "B:BACK", 11);
     } else if (menu == MENU_SHOP) {
         text(1, 0, "SMITH", 13); text(10, 0, shop_mode ? "SELL" : "BUY", 15); text(16, 0, "L/R SWITCH", 11);
         textn(24, 1, pl.gold, 13); text(29, 1, "G", 13);
@@ -247,7 +254,7 @@ void menu_update(void) {
             sfx(SFX_MENU); menu_draw(); return;
         }
     } else if ((k & KEY_B) || (k & KEY_START)) { menu_close(); return; }
-    int n = menu == MENU_BAG ? bag_entries() : menu == MENU_SKILLS ? 6 : menu == MENU_SHOP ? (shop_mode ? BAG_SIZE : 6) :
+    int n = menu == MENU_BAG ? bag_entries() : menu == MENU_SKILLS ? NSKILL : menu == MENU_SHOP ? (shop_mode ? BAG_SIZE : 6) :
             menu == MENU_HEALER ? 3 : menu == MENU_STASH ? BAG_SIZE : menu == MENU_WAYSTONE ? 4 : 1;
     if (menu == MENU_WAYSTONE) { int l[5]; int c; waystone_list(l, &c); n = c; }
     if (k & KEY_DOWN) { menu_cursor = (menu_cursor + 1) % n; }
@@ -267,8 +274,10 @@ void menu_update(void) {
         } else if (menu == MENU_SKILLS) {
             if (skill_can_learn(menu_cursor)) {
                 pl.skill[menu_cursor]++; pl.skillpts--; player_recalc();
-                if (pl.skillB < 0 && menu_cursor != 3) pl.skillB = menu_cursor;
-                else if (pl.skillR < 0 && menu_cursor != 3 && pl.skillB != menu_cursor) pl.skillR = menu_cursor;
+                if (!skill_is_passive(menu_cursor)) {
+                    if (pl.skillB < 0) pl.skillB = menu_cursor;
+                    else if (pl.skillR < 0 && pl.skillB != menu_cursor) pl.skillR = menu_cursor;
+                }
                 sfx(SFX_LEVEL);
             }
         } else if (menu == MENU_SHOP) {
@@ -308,7 +317,7 @@ void menu_update(void) {
     }
     if (menu == MENU_SKILLS && (k & (KEY_SELECT | KEY_START))) {
         int s = menu_cursor;
-        if (pl.skill[s] && s != 3) {
+        if (pl.skill[s] && !skill_is_passive(s)) {
             if (k & KEY_SELECT) { if (pl.skillR == s) pl.skillR = pl.skillB; pl.skillB = s; }
             else { if (pl.skillB == s) pl.skillB = pl.skillR; pl.skillR = s; }
         }
@@ -329,10 +338,10 @@ void title_draw(int sel, int has_save) {
 void class_draw(int sel) {
     fill_panel();
     text(7, 1, "CHOOSE YOUR HERO", 15);
-    text(3, 10, "VANGUARD", sel == 0 ? 13 : 11);
-    text(17, 10, "ASHCALLER", sel == 1 ? 13 : 11);
-    if (sel == 0) { text(1, 13, "SHIELD AND SWORD. HIGH LIFE,", 15); text(1, 14, "FIGHTS UP CLOSE.", 15); }
-    else { text(1, 13, "FIRE MAGIC. LOW LIFE, STRIKES", 15); text(1, 14, "FROM RANGE.", 15); }
+    for (int c = 0; c < CLS_COUNT; c++) text(1 + c * 10, 10, CLASS_NAMES[c], sel == c ? 13 : 11);
+    static const char *const D1[CLS_COUNT] = {"SHIELD AND SWORD. HIGH LIFE,", "FIRE MAGIC. LOW LIFE, STRIKES", "BOW AND TRAPS. QUICK AND HARD"};
+    static const char *const D2[CLS_COUNT] = {"FIGHTS UP CLOSE.", "FROM RANGE.", "TO PIN DOWN."};
+    text(1, 13, D1[sel], 15); text(1, 14, D2[sel], 15);
     text(4, 18, "LEFT/RIGHT, A TO CHOOSE", 11);
 }
 void dead_draw(void) {

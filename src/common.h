@@ -4,8 +4,8 @@
 #include "gba.h"
 #include "art.h"
 
-#define MAP_W 48
-#define MAP_H 48
+#define MAP_W 64
+#define MAP_H 64
 #define TOWN_W 30
 #define TOWN_H 22
 #define MAX_MON 32
@@ -19,10 +19,11 @@
 enum { MODE_TITLE, MODE_CLASS, MODE_TOWN, MODE_DUNGEON, MODE_DEAD, MODE_VICTORY };
 enum { MENU_NONE, MENU_BAG, MENU_HERO, MENU_SKILLS, MENU_SHOP, MENU_HEALER, MENU_WAYSTONE, MENU_MAP, MENU_STASH };
 enum { DIR_DOWN, DIR_UP, DIR_LEFT, DIR_RIGHT };
-enum { CLS_VANGUARD, CLS_ASHCALLER };
+enum { CLS_VANGUARD, CLS_ASHCALLER, CLS_STALKER, CLS_COUNT };
+#define NSKILL 9
 enum { MON_RAT, MON_MINER, MON_IMP, MON_CRAWLER, MON_WARDEN, MON_TYPES };
 enum { RAR_COMMON, RAR_MAGIC, RAR_RARE, RAR_RELIC };
-enum { SLOT_WEAPON, SLOT_HELM, SLOT_BODY, SLOT_GLOVES, SLOT_BOOTS, SLOT_RING, SLOT_COUNT };
+enum { SLOT_WEAPON, SLOT_HELM, SLOT_BODY, SLOT_GLOVES, SLOT_BOOTS, SLOT_RING, SLOT_AMULET, SLOT_COUNT };
 enum { G_ITEM, G_GOLD, G_LIFEPOT, G_MANAPOT, G_SHARD, G_CHEST, G_PORTAL };
 enum { MF_ALIVE = 1, MF_CHAMP = 2, MF_ELITE = 4, MF_BOSS = 8, MF_AWAKE = 16, MF_MINION = 32 };
 enum { TRAIT_NONE, TRAIT_SWIFT, TRAIT_BURNING, TRAIT_HARDENED, TRAIT_THORNED };
@@ -48,7 +49,8 @@ typedef struct {
     s32 x, y, vx, vy;
     s16 dlo, dhi;
     u8 type, owner, life, radius;
-    u8 alive, pierce, pad0, pad1;
+    u8 alive, pierce, cd, pad1;
+    u32 hitmask;
 } Proj;
 
 typedef struct {
@@ -64,16 +66,17 @@ typedef struct {
     u8 dir, cls, level, moving;
     u32 xp, gold;
     u8 might, agi, will, vig;
-    u8 skill[6];
+    u8 skill[NSKILL];
     s8 skillB, skillR;
     u8 skillpts, lifepots, manapots, shards;
+    u8 pad_s;
     s16 atk_cd, atk_anim, invuln, ward;
     s16 rally, bulwark, step_cd, regen_acc;
     s16 mregen_acc, hregen_acc, potion_heal, potion_mana;
     // derived
     s16 dlo, dhi, armor, firedmg_lo, firedmg_hi;
     s16 dmg_pct, spell_pct, atkspd, movespd, leech, mending, thorns, focus, warding, fireres, gold_pct, mf_pct;
-    s16 dodge;
+    s16 dodge, crit, allskills, lifekill, manakill, stunpct, ambush, pad_d;
     Item equip[SLOT_COUNT];
     Item bag[BAG_SIZE];
 } Player;
@@ -106,11 +109,16 @@ typedef struct {
     u16 gold_drops, chests_opened;   // 120
     u16 damage_taken_hits, boss_kills; // 124
     u32 rng_draws;                   // 128
-    u8 skill[6], skillB, skillR;     // 132
-    u32 dmg_dealt;                   // 140
-    u16 shards, act_clears;          // 144
-    u16 town_visits, portal_uses;    // 148
-    u32 state_hash;                  // 152
+    u8 skill[NSKILL];                // 132
+    s8 skillB, skillR; u8 pad_h;     // 141
+    u32 dmg_dealt;                   // 144
+    u16 shards, act_clears;          // 148
+    u16 town_visits, portal_uses;    // 152
+    u32 state_hash;                  // 156
+    u32 crits;                       // 160
+    u16 trap_triggers, lava_hits;    // 164
+    u8 skill_casts[NSKILL];          // 168
+    u8 pad_h2[3];                    // 177
 } Hooks;
 extern Hooks hooks;
 
@@ -167,6 +175,9 @@ int item_icon(const Item *it);
 int item_value(const Item *it);
 void item_desc(const Item *it, int line, char *out);
 void player_recalc(void);
+int skill_level(int s);
+int item_kind(const Item *it);
+int skill_is_passive(int s);
 int item_valid(const Item *it);
 void item_make_base(Item *it, int base);
 extern const u8 BASE_COUNT;
