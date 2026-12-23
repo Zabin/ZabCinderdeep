@@ -9,7 +9,7 @@
 #define TOWN_W 30
 #define TOWN_H 22
 #define MAX_MON 32
-#define MAX_PROJ 16
+#define MAX_PROJ 24
 #define MAX_GROUND 24
 #define BAG_SIZE 16
 #define FX_SHIFT 8
@@ -20,13 +20,15 @@ enum { MODE_TITLE, MODE_CLASS, MODE_TOWN, MODE_DUNGEON, MODE_DEAD, MODE_VICTORY 
 enum { MENU_NONE, MENU_BAG, MENU_HERO, MENU_SKILLS, MENU_SHOP, MENU_HEALER, MENU_WAYSTONE, MENU_MAP, MENU_STASH };
 enum { DIR_DOWN, DIR_UP, DIR_LEFT, DIR_RIGHT };
 enum { CLS_VANGUARD, CLS_ASHCALLER, CLS_STALKER, CLS_COUNT };
-#define NSKILL 9
-enum { MON_RAT, MON_MINER, MON_IMP, MON_CRAWLER, MON_WARDEN, MON_TYPES };
+#define NSKILL 12
+#define NDIFF 3
+enum { MON_RAT, MON_MINER, MON_IMP, MON_CRAWLER, MON_WARDEN, MON_BAT, MON_SHAMAN, MON_BRUTE, MON_LURKER, MON_SPITTER, MON_TYPES };
 enum { RAR_COMMON, RAR_MAGIC, RAR_RARE, RAR_RELIC };
 enum { SLOT_WEAPON, SLOT_HELM, SLOT_BODY, SLOT_GLOVES, SLOT_BOOTS, SLOT_RING, SLOT_AMULET, SLOT_COUNT };
-enum { G_ITEM, G_GOLD, G_LIFEPOT, G_MANAPOT, G_SHARD, G_CHEST, G_PORTAL };
-enum { MF_ALIVE = 1, MF_CHAMP = 2, MF_ELITE = 4, MF_BOSS = 8, MF_AWAKE = 16, MF_MINION = 32 };
-enum { TRAIT_NONE, TRAIT_SWIFT, TRAIT_BURNING, TRAIT_HARDENED, TRAIT_THORNED };
+enum { G_ITEM, G_GOLD, G_LIFEPOT, G_MANAPOT, G_SHARD, G_CHEST, G_PORTAL, G_EXIT };  // G_EXIT: the way out after the boss
+enum { MF_ALIVE = 1, MF_CHAMP = 2, MF_ELITE = 4, MF_BOSS = 8, MF_AWAKE = 16, MF_MINION = 32, MF_HIDDEN = 64 };
+enum { TRAIT_NONE, TRAIT_SWIFT, TRAIT_BURNING, TRAIT_HARDENED, TRAIT_THORNED, TRAIT_VAMPIRIC, TRAIT_BLINKING, TRAIT_VOLATILE, TRAIT_COUNT };
+enum { DIFF_NORMAL, DIFF_VETERAN, DIFF_INFERNO };
 
 typedef struct {   // 12 bytes
     u8 base, rarity, ilvl, naff;
@@ -43,6 +45,7 @@ typedef struct {
     s16 timer, cd;
     s16 stun, xp;
     s32 vx, vy;
+    u8 dot_t, sunder; s16 dot_dmg;   // poison ticks left, damage-taken debuff timer
 } Monster;
 
 typedef struct {
@@ -110,16 +113,20 @@ typedef struct {
     u16 damage_taken_hits, boss_kills; // 124
     u32 rng_draws;                   // 128
     u8 skill[NSKILL];                // 132
-    s8 skillB, skillR; u8 pad_h;     // 141
-    u32 dmg_dealt;                   // 144
-    u16 shards, act_clears;          // 148
-    u16 town_visits, portal_uses;    // 152
-    u32 state_hash;                  // 156
-    u32 crits;                       // 160
-    u16 trap_triggers, lava_hits;    // 164
-    u8 skill_casts[NSKILL];          // 168
-    u8 pad_h2[3];                    // 177
-} Hooks;
+    s8 skillB, skillR; u8 difficulty, diff_unlocked; // 144
+    u32 dmg_dealt;                   // 148
+    u16 shards, act_clears;          // 152
+    u16 town_visits, portal_uses;    // 156
+    u32 state_hash;                  // 160
+    u32 crits;                       // 164
+    u16 trap_triggers, lava_hits;    // 168
+    u8 skill_casts[NSKILL];          // 172
+    u16 kills_type[MON_TYPES];       // 184
+    u8 debug_diff, debug_level;      // 204 written by test tools before choosing a class
+    u16 heals_cast;                  // 206 shaman heals
+    u8 clears[NDIFF], pad_h;         // 208 boss kills per difficulty
+    u16 blinks, explosions;          // 212 elite traits fired
+} Hooks;                             // 216
 extern Hooks hooks;
 
 // globals
@@ -132,6 +139,9 @@ extern u8 dseen[MAP_H * MAP_W];
 extern u8 tmap[TOWN_H * TOWN_W];
 extern u8 *cmap; extern int cmap_w, cmap_h;
 extern u8 mode, menu, floor_no, deepest, waystones, dungeon_live, act_clear;
+extern u8 difficulty, diff_unlocked;
+int eff_floor(void);
+void set_difficulty(int d);
 extern u32 frame;
 extern u16 keys_now, keys_hit;
 extern s32 cam_x, cam_y;

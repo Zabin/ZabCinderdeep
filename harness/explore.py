@@ -12,7 +12,7 @@ def cell_of(hk):
     hpb = 0 if hk['hpmax'] <= 0 else min(3, hk['hp'] * 4 // hk['hpmax'])
     return (hk['mode_name'], hk['menu_name'], hk['floor'] if hk['mode_name'] == 'dungeon' else 0, hpb, hk['level'] // 2,
             min(5, hk['gold'] // 250), hk['bag_count'] // 4, hk['boss_phase'] if hk['floor'] == 5 else 0, hk['cls'],
-            min(3, hk['nmon'] // 8), bool(hk['skillpts']), min(3, hk['lifepots'] // 2))
+            min(3, hk['nmon'] // 8), bool(hk['skillpts']), min(3, hk['lifepots'] // 2), hk['difficulty'])
 
 def run_burst(e, policy, cls, rng, n):
     bot = PROFILES[policy](e, rng, cls)
@@ -51,12 +51,14 @@ def main():
     broken = []
     t0 = time.time(); bursts = 0; frames = 0; timeline = []
     # seed the archive with a fresh game for each class
+    # and a test start on Veteran and Inferno for each class, so the harder difficulties get explored too
     for cls in (0, 1, 2):
-        e.load_state(e.save_state()) if False else None
-        e2 = Emu(a.rom); e2.run(20); e2.set_seed(1000 + cls)
-        hk, inputs, found, bad = run_burst(e2, 'careful', cls, random.Random(cls), 150)
-        archive[cell_of(hk)] = dict(state=zlib.compress(e2.save_state(), 1), visits=0, born=0, cls=cls)
-        e2.close()
+        for diff, level in ((0, 0), (1, 9), (2, 15)):
+            e2 = Emu(a.rom); e2.run(20); e2.set_seed(1000 + cls + 10 * diff)
+            if diff: e2.set_debug_start(diff, level)
+            hk, inputs, found, bad = run_burst(e2, 'careful', cls, random.Random(cls + 10 * diff), 150)
+            archive[cell_of(hk)] = dict(state=zlib.compress(e2.save_state(), 1), visits=0, born=0, cls=cls)
+            e2.close()
     while time.time() - t0 < a.minutes * 60:
         cells = list(archive.items())
         weights = [(1.0 + 1.5 * c[2]) * (1 + 2 * (c[7] > 0)) / math.sqrt(1 + v['visits']) for c, v in cells]
@@ -86,7 +88,8 @@ def main():
     deepest = sorted(archive.keys(), key=lambda c: (c[2], c[4], c[7]), reverse=True)[:5]
     cov = dict(modes=sorted({c[0] for c in archive}), menus=sorted({c[1] for c in archive}), floors=sorted({c[2] for c in archive}),
                boss_phases=sorted({c[7] for c in archive}), level_bands=sorted({c[4] * 2 for c in archive}), classes=sorted({c[8] for c in archive}),
-               low_life_cells=sum(1 for c in archive if c[3] == 0), bag_bands=sorted({c[6] * 4 for c in archive}))
+               low_life_cells=sum(1 for c in archive if c[3] == 0), bag_bands=sorted({c[6] * 4 for c in archive}),
+               difficulties=sorted({c[12] for c in archive}))
     rep = dict(game='cinderdeep', rom_sha1=hashlib.sha1(open(a.rom, 'rb').read()).hexdigest(), minutes_wall=round((time.time() - t0) / 60, 1),
                minutes_played=round(frames / 3600, 1), bursts=bursts, cells=len(archive), coverage=cov, deepest=[list(c) for c in deepest],
                broken=broken, timeline=timeline)

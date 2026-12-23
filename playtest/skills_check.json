@@ -1,0 +1,58 @@
+[
+ {
+  "cls": 0,
+  "skill": "War Cry",
+  "casts": 53,
+  "damage": 16529,
+  "kills": 71,
+  "errors": 0
+ },
+ {
+  "cls": 0,
+  "skill": "Avalanche",
+  "casts": 39,
+  "damage": 14448,
+  "kills": 65,
+  "errors": 0
+ },
+ {
+  "cls": 1,
+  "skill": "Ember Orbit",
+  "casts": 66,
+  "damage": 5021,
+  "kills": 65,
+  "errors": 0
+ },
+ {
+  "cls": 1,
+  "skill": "Cataclysm",
+  "casts": 87,
+  "damage": 24865,
+  "kills": 107,
+  "errors": 0
+ },
+ {
+  "cls": 2,
+  "skill": "Venom Arrow",
+  "casts": 211,
+  "damage": 15304,
+  "kills": 81,
+  "errors": 0
+ },
+ {
+  "cls": 2,
+  "skill": "Hawk Call",
+  "casts": 116,
+  "damage": 11332,
+  "kills": 100,
+  "errors": 0
+ },
+ {
+  "cls": 2,
+  "skill": "Volley",
+  "casts": 162,
+  "damage": 12801,
+  "kills": 56,
+  "errors": 0
+ }
+]

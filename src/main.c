@@ -3,8 +3,22 @@
 #include <string.h>
 
 Hooks hooks __attribute__((section(".hooks")));
+#include <stddef.h>
+_Static_assert(sizeof(Hooks) == 216 && offsetof(Hooks, debug_diff) == 204 && offsetof(Hooks, skill_casts) == 172, "hook layout must match harness/emu.py");
+_Static_assert(sizeof(Monster) == 44, "monster layout must match harness/emu.py");
+_Static_assert(offsetof(Player, equip) == 126 && offsetof(Player, bag) == 210, "player layout must match harness/bots.py");
 __attribute__((used)) const char save_tag[] = "SRAM_V113";
 u8 mode, menu, floor_no, deepest, waystones, dungeon_live, act_clear;
+u8 difficulty, diff_unlocked;
+static u8 ways_d[NDIFF], deep_d[NDIFF];   // waystones and deepest floor reached on each difficulty
+int eff_floor(void) { return floor_no + 5 * difficulty; }  // monster and item level: Veteran floor 1 plays like floor 6
+void set_difficulty(int d) {
+    if (d < 0 || d > diff_unlocked || d >= NDIFF) return;
+    ways_d[difficulty] = waystones; deep_d[difficulty] = deepest;
+    difficulty = d; waystones = ways_d[d]; deepest = deep_d[d];
+    act_clear = 0; dungeon_live = 0;
+    player_recalc();
+}
 u32 frame;
 u16 keys_now, keys_hit;
 s32 cam_x, cam_y;
@@ -20,13 +34,14 @@ int rndr(int lo, int hi) { if (hi <= lo) return lo; return lo + (int)(rnd() % (u
 void rnd_seed(u32 s) { rng_state = s ? s : 0x9E3779B9; }
 
 // ---------------- save ----------------
-#define SAVE_MAGIC 0x32534443
+#define SAVE_MAGIC 0x33534443
 typedef struct {
     u32 magic; u8 version, cls, level, skillpts;
     u32 xp, gold;
     u8 might, agi, will, vig;
     u8 skill[NSKILL]; s8 skillB, skillR;
-    u8 lifepots, manapots, shards, waystones, deepest, act_clear, pad0, pad1;
+    u8 lifepots, manapots, shards, waystones, deepest, act_clear, difficulty, diff_unlocked;
+    u8 ways_d[NDIFF], deep_d[NDIFF], pad[2];
     u16 kills, deaths;
     Item equip[SLOT_COUNT], bag[BAG_SIZE], stash[BAG_SIZE];
     u32 sum;
@@ -40,6 +55,8 @@ void save_game(void) {
     memcpy(sv.skill, pl.skill, NSKILL); sv.skillB = pl.skillB; sv.skillR = pl.skillR;
     sv.lifepots = pl.lifepots; sv.manapots = pl.manapots; sv.shards = pl.shards; sv.waystones = waystones; sv.deepest = deepest; sv.act_clear = act_clear;
     sv.kills = hooks.kills; sv.deaths = hooks.deaths;
+    ways_d[difficulty] = waystones; deep_d[difficulty] = deepest;
+    sv.difficulty = difficulty; sv.diff_unlocked = diff_unlocked; memcpy(sv.ways_d, ways_d, NDIFF); memcpy(sv.deep_d, deep_d, NDIFF);
     memcpy(sv.equip, pl.equip, sizeof(sv.equip)); memcpy(sv.bag, pl.bag, sizeof(sv.bag)); memcpy(sv.stash, stash, sizeof(sv.stash));
     sv.sum = save_sum(&sv);
     const u8 *p = (const u8 *)&sv; for (u32 i = 0; i < sizeof(Save); i++) MEM_SRAM[i] = p[i];
@@ -54,6 +71,8 @@ static int load_save(int apply) {
     memcpy(pl.skill, sv.skill, NSKILL); pl.skillB = sv.skillB; pl.skillR = sv.skillR;
     pl.lifepots = sv.lifepots; pl.manapots = sv.manapots; pl.shards = sv.shards; waystones = sv.waystones; deepest = sv.deepest; act_clear = sv.act_clear;
     hooks.kills = sv.kills; hooks.deaths = sv.deaths;
+    difficulty = sv.difficulty < NDIFF ? sv.difficulty : 0; diff_unlocked = sv.diff_unlocked < NDIFF ? sv.diff_unlocked : 0;
+    memcpy(ways_d, sv.ways_d, NDIFF); memcpy(deep_d, sv.deep_d, NDIFF);
     memcpy(pl.equip, sv.equip, sizeof(sv.equip)); memcpy(pl.bag, sv.bag, sizeof(sv.bag)); memcpy(stash, sv.stash, sizeof(sv.stash));
     player_recalc(); pl.hp = pl.hpmax; pl.mp = pl.mpmax;
     return 1;
@@ -72,11 +91,43 @@ static void new_game(int cls) {
     else { pl.might = 6; pl.agi = 10; pl.will = 4; pl.vig = 8; item_make_base(&pl.equip[SLOT_WEAPON], 5); pl.lifepots = 3; pl.manapots = 1; }
     pl.shards = 1; pl.gold = 30;
     waystones = 0; deepest = 0; act_clear = 0; dungeon_live = 0;
+    difficulty = 0; diff_unlocked = 0; memset(ways_d, 0, NDIFF); memset(deep_d, 0, NDIFF);
+    player_recalc(); pl.hp = pl.hpmax; pl.mp = pl.mpmax;
+}
+
+static u32 xp_for(int lv) { return 40 * lv * lv + 10 * lv; }
+static void level_up_stats(void) {
+    if (pl.cls == CLS_VANGUARD) { pl.might += 2; pl.vig += 2; } else if (pl.cls == CLS_ASHCALLER) { pl.will += 2; pl.vig += 1; pl.agi += 1; } else { pl.agi += 2; pl.vig += 1; pl.might += 1; }
+}
+
+// Test tools can start a hero on a harder difficulty at a set level with gear of that depth,
+// so Veteran and Inferno get played without a full run through the levels below.
+static void apply_debug_start(void) {
+    int d = hooks.debug_diff < NDIFF ? hooks.debug_diff : NDIFF - 1, lv = hooks.debug_level;
+    if (lv > 30) lv = 30;
+    while (pl.level < lv) { pl.level++; pl.skillpts++; level_up_stats(); }
+    if (pl.level > 1) pl.xp = xp_for(pl.level - 1);
+    diff_unlocked = d; difficulty = d;
+    if (d || lv > 1) {
+        int ilvl = d ? 5 * d : (lv / 3 > 1 ? lv / 3 : 1);
+        for (int s = 0; s < SLOT_COUNT; s++) {
+            Item *it = &pl.equip[s];
+            for (int tries = 0; tries < 400; tries++) {
+                item_roll(it, ilvl, RAR_MAGIC);
+                if (it->rarity == RAR_RELIC || item_slot(it) != s) continue;
+                if (s == SLOT_WEAPON && item_kind(it) != pl.cls) continue;  // weapon kinds follow class order
+                break;
+            }
+            if (item_slot(it) != s) memset(it, 0, sizeof(*it)), it->base = 0xFF;
+        }
+        pl.lifepots = 6; pl.manapots = 4; pl.shards = 3; pl.gold = 500 * (d + 1);
+    }
     player_recalc(); pl.hp = pl.hpmax; pl.mp = pl.mpmax;
 }
 
 static void restock_shop(void) {
-    for (int i = 0; i < 6; i++) item_roll(&shop[i], deepest > 1 ? deepest : 1, rndr(0, 9) < 7 ? RAR_COMMON : RAR_MAGIC);
+    int lv = (deepest > 1 ? deepest : 1) + 5 * difficulty;
+    for (int i = 0; i < 6; i++) item_roll(&shop[i], lv, rndr(0, 9) < 7 ? RAR_COMMON : RAR_MAGIC);
 }
 
 static void camera_update(void) {
@@ -124,12 +175,12 @@ void player_died(void) {
 
 void give_xp(int x) {
     if (pl.level >= 30) return;
-    int over = pl.level - (floor_no * 3 + 2);   // heroes far above the floor's level learn little there
+    int over = pl.level - (eff_floor() * 3 + 2);   // heroes far above the floor's level learn little there
     if (over > 0) { int pct = 100 - 15 * over; if (pct < 5) pct = 5; x = x * pct / 100; if (x < 1) x = 1; }
     pl.xp += x;
-    while (pl.level < 30 && pl.xp >= (u32)(40 * pl.level * pl.level + 10 * pl.level)) {
+    while (pl.level < 30 && pl.xp >= xp_for(pl.level)) {
         pl.level++; pl.skillpts++; hooks.levelups++;
-        if (pl.cls == CLS_VANGUARD) { pl.might += 2; pl.vig += 2; } else if (pl.cls == CLS_ASHCALLER) { pl.will += 2; pl.vig += 1; pl.agi += 1; } else { pl.agi += 2; pl.vig += 1; pl.might += 1; }
+        level_up_stats();
         player_recalc(); pl.hp = pl.hpmax; pl.mp = pl.mpmax;
         msg("LEVEL UP! NEW SKILL POINT", 13); sfx(SFX_LEVEL);
     }
@@ -152,6 +203,7 @@ static void check_invariants(void) {
     for (int i = 0; i < MAX_GROUND; i++) if (grounds[i].alive && grounds[i].kind == G_ITEM && !item_valid(&grounds[i].it)) e |= 64;
     if (mode > MODE_VICTORY || menu > MENU_STASH) e |= 256;
     if (pl.level < 1 || pl.level > 30 || pl.skillpts > 30 || pl.cls >= CLS_COUNT) e |= 512;
+    if (difficulty >= NDIFF || diff_unlocked >= NDIFF || difficulty > diff_unlocked) e |= 2048;
     for (int i = 0; i < NSKILL; i++) if (pl.skill[i] > 5) e |= 512;
     if (pl.skillB >= NSKILL || pl.skillR >= NSKILL || skill_is_passive(pl.skillB) || skill_is_passive(pl.skillR)) e |= 1024;
     u32 nw = e & ~hooks.err_flags;
@@ -173,8 +225,9 @@ static void hooks_update(void) {
     hooks.map_w = cmap_w; hooks.map_h = cmap_h; hooks.stairs_x = stairs_cx; hooks.stairs_y = stairs_cy; hooks.entry_x = entry_cx; hooks.entry_y = entry_cy;
     hooks.boss_hp = 0; for (int i = 0; i < MAX_MON; i++) if ((mons[i].flags & MF_ALIVE) && (mons[i].flags & MF_BOSS)) hooks.boss_hp = mons[i].hp;
     memcpy(hooks.skill, pl.skill, NSKILL); hooks.skillB = pl.skillB; hooks.skillR = pl.skillR; hooks.shards = pl.shards;
+    hooks.difficulty = difficulty; hooks.diff_unlocked = diff_unlocked;
     u32 h = 2166136261u; h = (h ^ (u32)pl.x) * 16777619u; h = (h ^ (u32)pl.y) * 16777619u; h = (h ^ (u32)pl.hp) * 16777619u; h = (h ^ pl.gold) * 16777619u;
-    h = (h ^ pl.xp) * 16777619u; h = (h ^ rng_state) * 16777619u; h = (h ^ (mode | menu << 8 | floor_no << 16)) * 16777619u;
+    h = (h ^ pl.xp) * 16777619u; h = (h ^ rng_state) * 16777619u; h = (h ^ (mode | menu << 8 | floor_no << 16 | difficulty << 24)) * 16777619u;
     hooks.state_hash = h;
 }
 
@@ -226,7 +279,7 @@ void main(void) {
                     oam_shadow[c * 4 + 2] = (T[c] + ((frame >> 4) & 1) * 4) | (PALS[c] << 12);
                 }
             }
-            if (keys_hit & (KEY_A | KEY_START)) { new_game(title_sel); oam_clear(); enter_town(0); }
+            if (keys_hit & (KEY_A | KEY_START)) { new_game(title_sel); if (hooks.debug_diff || hooks.debug_level) apply_debug_start(); oam_clear(); enter_town(0); }
             break;
         case MODE_TOWN:
         case MODE_DUNGEON:
@@ -251,7 +304,12 @@ void main(void) {
         case MODE_VICTORY:
             oam_clear();
             if (frame & 1) victory_draw();
-            if (keys_hit & KEY_A) { dungeon_live = 0; enter_town(0); }
+            if (keys_hit & KEY_A) {
+                int unlocked = 0;
+                if (difficulty == diff_unlocked && diff_unlocked < NDIFF - 1) { diff_unlocked++; set_difficulty(diff_unlocked); unlocked = 1; }
+                dungeon_live = 0; enter_town(0);
+                if (unlocked) msg(difficulty == DIFF_VETERAN ? "VETERAN UNLOCKED" : "INFERNO UNLOCKED", 12);
+            }
             break;
         }
         check_invariants();

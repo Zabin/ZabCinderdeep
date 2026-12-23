@@ -1,15 +1,66 @@
 {
  "fixed": [
-  {"date": "2026-12-22", "build": "act 1", "what": "A town portal sent heroes straight back to town when they stepped off it", "fix": "The portal now closes behind the hero"},
-  {"date": "2026-12-22", "build": "act 1", "what": "A hero could farm floor 4 up to level 30", "fix": "Heroes far above a floor's level get less experience there"},
-  {"date": "2026-12-22", "build": "act 1", "what": "The mine entrance read the tile above the hero's feet", "fix": "Triggers use the feet tile, same as collision"},
-  {"date": "2026-12-22", "build": "act 1", "what": "Melee heroes had no warning before the boss slam", "fix": "The Kiln Warden flashes during its wind-up"},
-  {"date": "2026-12-22", "build": "expansion", "what": "Lava pools could cut the only lava-free way to the stairs in the caves", "fix": "A pool that blocks the way is undone during generation"}
+  {
+   "date": "2026-12-22",
+   "build": "act 1",
+   "what": "A town portal sent heroes straight back to town when they stepped off it",
+   "fix": "The portal now closes behind the hero"
+  },
+  {
+   "date": "2026-12-22",
+   "build": "act 1",
+   "what": "A hero could farm floor 4 up to level 30",
+   "fix": "Heroes far above a floor's level get less experience there"
+  },
+  {
+   "date": "2026-12-22",
+   "build": "act 1",
+   "what": "The mine entrance read the tile above the hero's feet",
+   "fix": "Triggers use the feet tile, same as collision"
+  },
+  {
+   "date": "2026-12-22",
+   "build": "act 1",
+   "what": "Melee heroes had no warning before the boss slam",
+   "fix": "The Kiln Warden flashes during its wind-up"
+  },
+  {
+   "date": "2026-12-22",
+   "build": "expansion",
+   "what": "Lava pools could cut the only lava-free way to the stairs in the caves",
+   "fix": "A pool that blocks the way is undone during generation"
+  },
+  {
+   "date": "2026-12-22",
+   "build": "difficulties",
+   "what": "Using a town portal shard in the boss room after the Warden fell also removed the exit, so the act could never be finished",
+   "fix": "The exit is its own kind of portal and shards leave it alone"
+  },
+  {
+   "date": "2026-12-22",
+   "build": "difficulties",
+   "what": "Monsters showed the wrong sprite on every other walking frame (a rat flickered into a miner)",
+   "fix": "Each monster keeps its own two walking frames"
+  },
+  {
+   "date": "2026-12-22",
+   "build": "difficulties",
+   "what": "Long magic item names could run past the end of the name buffer",
+   "fix": "Item names are cut to 29 characters, the width of the screen"
+  },
+  {
+   "date": "2026-12-22",
+   "build": "difficulties",
+   "what": "A bot walking over an awakened waystone in the mine kept reopening the travel menu and getting sent back to the entrance",
+   "fix": "Bots step around awakened waystones in the mine (a test fix; players just close the menu)"
+  }
  ],
  "open": [
-  "The Kiln Warden fight runs longer than the 45 to 90 second target for careful melee play, and rushing Vanguards die to it repeatedly",
-  "Magic-or-better drops sit at the top of the 8 to 15 per act target in bot runs (about 14), and the numbers model expects about 18, so drop rates may need a small cut",
+  "The Kiln Warden fight on Normal still runs past the 45 to 90 second target in bot play (medians of about 100 to 330 s for careful bots, retreats to town included), and Rusher Vanguards do not beat it",
+  "Looter Vanguards get stuck at the Veteran Warden (50 to 70 deaths, level 30 before the clear) because the Looter bot sells its whole bag in town and wears weaker gear; careful Vanguards clear Veteran in 9 to 15 game minutes, so the Vanguard is the hero that depends most on gear there",
+  "With fitting level and gear, Veteran and Inferno test starts are only a little harder for bots than Normal (4 of 48 runs had a death), partly because heroes level fast there; most deaths on those difficulties come in campaigns from heroes who arrive with weaker gear",
+  "Several campaign heroes reach the level 30 cap before clearing Inferno",
   "Slag Crawlers take 4 to 7 hits to kill, above the 1 to 3 target for normal monsters",
-  "The explorer has not reached boss phases 2 and 3 or the victory screen; the bots have"
+  "Bots never put Venom Arrow on a button, so it is covered by the skills check rather than by bot play"
  ]
 }

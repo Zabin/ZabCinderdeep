@@ -463,6 +463,56 @@ for i in range(2):
     spr_add(f'RAT{i}', rat(i)); spr_add(f'MINER{i}', miner(i)); spr_add(f'IMP{i}', imp(i)); spr_add(f'CRAWLER{i}', crawler(i))
 spr_add('WARDEN0', warden(0)); spr_add('WARDEN1', warden(1))
 
+def bat(step):
+    cv = Cv(16, 16); wy = -3 if step else 2
+    cv.line(7, 8, 1, 6 + wy, 3); cv.line(1, 6 + wy, 3, 10, 3); cv.line(3, 10, 6, 9, 3)
+    cv.line(9, 8, 15, 6 + wy, 3); cv.line(15, 6 + wy, 13, 10, 3); cv.line(13, 10, 10, 9, 3)
+    for x in (3, 4, 5): cv.px(x, 8 + (wy > 0), 9)
+    for x in (11, 12, 13): cv.px(x, 8 + (wy > 0), 9)
+    cv.ell(8, 9, 2.5, 3, 9); cv.ell(8, 10, 1.5, 1.6, 8); cv.px(7, 8, 7); cv.px(9, 8, 7)
+    cv.px(6, 5, 9); cv.px(10, 5, 9); cv.px(8, 13, 6)
+    return cv.outline()
+
+def shaman(step):
+    cv = Cv(16, 16); dy = -step
+    cv.ell(7, 11, 4, 4, 5); cv.rect(3, 11, 11, 14, 5); cv.rect(5, 9, 9, 14, 4)
+    cv.ell(7, 5 + dy, 3, 3, 3); cv.ell(7, 6 + dy, 1.8, 1.6, 1); cv.px(6, 6 + dy, 7); cv.px(8, 6 + dy, 7)
+    cv.line(12, 3, 12, 14, 4); cv.ell(12, 2 + dy, 1.6, 1.6, 6); cv.px(12, 2 + dy, 7)
+    cv.px(11, 9, 10); cv.px(13, 1 + dy, 7) if step else cv.px(11, 1, 7)
+    for x in (4, 6, 8, 10): cv.px(x, 13, 9)
+    return cv.outline()
+
+def brute(step):
+    cv = Cv(16, 16)
+    cv.rect(4, 12, 6, 15 - step, 14); cv.rect(10, 12, 12, 15 - (1 - step), 14)
+    cv.ell(8, 9, 6, 4.5, 13); cv.ell(8, 4, 3, 2.5, 14); cv.px(7, 4, 7); cv.px(9, 4, 7)
+    cv.line(5, 7, 8, 10, 6); cv.line(8, 10, 11, 8, 6); cv.px(8, 11, 7); cv.px(6, 9, 7)
+    cv.ell(2, 11 + step, 2, 2, 14); cv.ell(14, 11 - step, 2, 2, 14); cv.px(2, 11 + step, 6); cv.px(14, 11 - step, 6)
+    return cv.outline()
+
+def lurker(step):
+    cv = Cv(16, 16)
+    cv.ell(8, 14, 7, 2, 5); cv.ell(8, 14, 5, 1.2, 4)
+    cv.ell(8, 9 - step, 4, 5, 4); cv.ell(8, 10 - step, 2.5, 3, 3)
+    for y in (7, 10, 13): cv.line(5, y - step, 11, y - step, 5)
+    cv.px(6, 6 - step, 8); cv.px(10, 6 - step, 8)
+    cv.line(3, 8 - step, 1, 5 - step, 10); cv.line(13, 8 - step, 15, 5 - step, 10)
+    cv.px(1, 4 - step, 10); cv.px(15, 4 - step, 10)
+    return cv.outline()
+
+def spitter(step):
+    cv = Cv(16, 16)
+    cv.ell(8, 11, 6.5, 3.5, 3); cv.ell(8, 10, 5, 2.5, 2)
+    cv.ell(5, 10, 1.6, 1.4, 6); cv.ell(11, 10, 1.6, 1.4, 6); cv.px(5, 10, 7); cv.px(11, 10, 7)
+    cv.rect(7, 4 - step, 9, 8, 2); cv.ell(8, 3 - step, 2, 1.5, 3); cv.px(8, 2 - step, 8); cv.px(8, 3 - step, 6)
+    cv.px(6, 7, 1); cv.px(10, 7, 1)
+    for x in (3, 6, 10, 13): cv.px(x + (step if x < 8 else -step), 14, 4)
+    return cv.outline()
+
+for i in range(2):
+    spr_add(f'BAT{i}', bat(i)); spr_add(f'SHAMAN{i}', shaman(i)); spr_add(f'BRUTE{i}', brute(i))
+    spr_add(f'LURKER{i}', lurker(i)); spr_add(f'SPITTER{i}', spitter(i))
+
 # items 8x8 (palette: 2 main, 3 dark, 4 handle, 5 white, 6 red, 7 blue, 8 gold, 9 gold dark, 10 teal)
 def icon(rows):
     cv = Cv(8, 8)
@@ -506,6 +556,12 @@ FXS = {
  'FX_ARROW': ["........", "........", ".....5..", "999995.5", ".....5..", "........", "........", "........"],
  'FX_TRAP':  ["9......9", ".9.55.9.", "..5995..", ".595595.", ".595595.", "..5995..", ".9.55.9.", "9......9"],
  'FX_SNARE': ["..6666..", ".6.66.6.", "6..66..6", "66666666", "6..66..6", ".6.66.6.", "..6666..", "........"],
+ 'FX_MOUND': ["........", "........", "........", "...aa...", "..a99a..", ".a9aa9a.", "a99a99aa", ".aaaaaa."],
+ 'FX_HAWK':  ["........", "9......9", ".99..99.", "..9559..", "...55...", "...45...", "....9...", "........"],
+ 'FX_POOL':  ["........", "..2..2..", ".23223..", "2343332.", "2344432.", ".23432..", "..222...", "........"],
+ 'FX_HEAL':  ["...66...", "...66...", ".666666.", ".666666.", "...66...", "...66...", "........", "........"],
+ 'FX_VENOM': ["........", "........", ".....6..", "777776.6", ".....6..", "........", "........", "........"],
+ 'FX_ORB':   ["........", "..3443..", ".345543.", ".455554.", ".455554.", ".345543.", "..3443..", "........"],
  'FX_SMOKE': ["........", "..99....", ".9aa9...", ".9aa99..", "..99aa9.", "...9aa9.", "....99..", "........"],
 }
 for k, rows in FXS.items(): spr_add(k, fx(rows))

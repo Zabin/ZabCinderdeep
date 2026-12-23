@@ -12,15 +12,22 @@ u8 oam_count;
 static s8 face_x = 0, face_y = 1;
 static u8 trigger_armed;
 
-typedef struct { s16 hp, dlo, dhi, speed, xp; u8 ranged, spr, big; } MonDef;
+typedef struct { s16 hp, dlo, dhi, speed, xp; u8 ranged, big; u16 spr0, spr1; } MonDef;
 static const MonDef MDEF[MON_TYPES] = {
-    {7, 1, 3, 280, 6, 0, SPR_RAT0, 0},
-    {20, 3, 6, 140, 14, 0, SPR_MINER0, 0},
-    {12, 2, 4, 205, 12, 1, SPR_IMP0, 0},
-    {40, 4, 8, 128, 24, 0, SPR_CRAWLER0, 0},
-    {2200, 10, 18, 150, 400, 0, SPR_WARDEN0, 1},
+    {7, 1, 3, 280, 6, 0, 0, SPR_RAT0, SPR_RAT1},
+    {20, 3, 6, 140, 14, 0, 0, SPR_MINER0, SPR_MINER1},
+    {12, 2, 4, 205, 12, 1, 0, SPR_IMP0, SPR_IMP1},
+    {40, 4, 8, 128, 24, 0, 0, SPR_CRAWLER0, SPR_CRAWLER1},
+    {2000, 10, 18, 150, 400, 0, 1, SPR_WARDEN0, SPR_WARDEN1},
+    {6, 2, 3, 300, 10, 0, 0, SPR_BAT0, SPR_BAT1},          // Ember Bat: flutters, swoops in, backs off
+    {16, 2, 4, 150, 26, 1, 0, SPR_SHAMAN0, SPR_SHAMAN1},  // Ash Shaman: heals the pack from behind
+    {48, 4, 8, 110, 40, 0, 0, SPR_BRUTE0, SPR_BRUTE1},   // Magma Brute: winds up and charges
+    {22, 4, 7, 180, 24, 0, 0, SPR_LURKER0, SPR_LURKER1},  // Tunnel Lurker: hides underground, ambushes
+    {18, 2, 5, 120, 22, 1, 0, SPR_SPITTER0, SPR_SPITTER1},// Slag Spitter: lobs globs that leave burning pools
 };
-static const s8 COST[CLS_COUNT][NSKILL] = {{2, 3, 5, 0, 6, 6, 4, 6, 8}, {2, 5, 8, 0, 6, 4, 5, 6, 12}, {1, 4, 8, 4, 5, 8, 0, 0, 5}};
+static const s8 COST[CLS_COUNT][NSKILL] = {{2, 3, 5, 0, 6, 6, 4, 6, 8, 7, 0, 10}, {2, 5, 8, 0, 6, 4, 5, 6, 12, 0, 8, 16}, {1, 4, 8, 4, 5, 8, 0, 0, 5, 4, 8, 9}};
+#define MF_REBURROWED 128
+#define TARGETABLE(m) (((m)->flags & (MF_ALIVE | MF_HIDDEN)) == MF_ALIVE)
 
 static int isqrt(int v) { int r = 0, b = 1 << 14; while (b > v) b >>= 2; while (b) { if (v >= r + b) { v -= r + b; r = (r >> 1) + b; } else r >>= 1; b >>= 2; } return r; }
 static int dist_px(s32 ax, s32 ay, s32 bx, s32 by) { int dx = FX_PX(ax - bx), dy = FX_PX(ay - by); return isqrt(dx * dx + dy * dy); }
@@ -35,9 +42,13 @@ void spawn_monster(int type, int cx, int cy, u8 flags, u8 trait, u8 pack) {
         if (m->flags & MF_ALIVE) continue;
         memset(m, 0, sizeof(*m));
         const MonDef *d = &MDEF[type];
-        int f = floor_no < 1 ? 1 : floor_no;
-        int hpm = 100 + 45 * (f - 1), dm = 100 + 30 * (f - 1), xm = 100 + 60 * (f - 1);
-        if (type == MON_WARDEN) { hpm = 100; dm = 100; xm = 100; }
+        int f = eff_floor(); if (f < 1) f = 1;
+        static const u8 DHP[NDIFF] = {100, 125, 150}, DDM[NDIFF] = {100, 135, 170};
+        static const u16 WHP[NDIFF] = {100, 300, 600}, WDM[NDIFF] = {100, 170, 260}, WXP[NDIFF] = {100, 250, 500};
+        static const u8 DXP[NDIFF] = {100, 90, 70};
+        int hpm = (100 + 45 * (f - 1)) * DHP[difficulty] / 100, dm = (100 + 30 * (f - 1)) * DDM[difficulty] / 100, xm = (100 + 60 * (f - 1)) * DXP[difficulty] / 100;
+        if (type == MON_WARDEN) { hpm = WHP[difficulty]; dm = WDM[difficulty]; xm = WXP[difficulty]; }
+        if ((flags & MF_CHAMP) && !trait && difficulty) trait = rndr(1, difficulty == DIFF_VETERAN ? 4 : TRAIT_COUNT - 1);
         if (flags & MF_CHAMP) { hpm = hpm * 5 / 2; dm = dm * 13 / 10; xm *= 3; }
         if (flags & MF_ELITE) { hpm *= 4; dm = dm * 3 / 2; xm *= 6; }
         if (flags & MF_MINION) { hpm = hpm * 3 / 2; xm = xm * 3 / 2; }
@@ -48,6 +59,7 @@ void spawn_monster(int type, int cx, int cy, u8 flags, u8 trait, u8 pack) {
         m->x = TO_FX(cx * 16 + 8); m->y = TO_FX(cy * 16 + 12);
         m->cd = rndr(0, 60);
         if (type == MON_WARDEN) m->flags |= MF_AWAKE;
+        if (type == MON_LURKER && !(flags & MF_AWAKE)) m->flags |= MF_HIDDEN;
         return;
     }
 }
@@ -68,7 +80,7 @@ void place_ground(int kind, s16 x, s16 y, u16 amount, const Item *it) {
     }
     // full: drop the oldest common item or gold to make room
     for (int i = 0; i < MAX_GROUND; i++)
-        if (grounds[i].kind != G_CHEST && grounds[i].kind != G_PORTAL && (grounds[i].kind != G_ITEM || grounds[i].it.rarity == RAR_COMMON)) {
+        if (grounds[i].kind != G_CHEST && grounds[i].kind != G_PORTAL && grounds[i].kind != G_EXIT && (grounds[i].kind != G_ITEM || grounds[i].it.rarity == RAR_COMMON)) {
             grounds[i].alive = 0; place_ground(kind, x, y, amount, it); return;
         }
 }
@@ -113,40 +125,46 @@ static void hurt_player(int dmg, int fire) {
     if (pl.hp <= 0) { pl.hp = 0; player_died(); }
 }
 
-static void spawn_proj(int type, int owner, s32 x, s32 y, int dx, int dy, int speed, int lo, int hi, int life, int radius, int pierce) {
+static Proj *spawn_proj(int type, int owner, s32 x, s32 y, int dx, int dy, int speed, int lo, int hi, int life, int radius, int pierce) {
     for (int i = 0; i < MAX_PROJ; i++) {
         Proj *p = &projs[i];
         if (p->alive) continue;
         int len = isqrt(dx * dx + dy * dy); if (len == 0) { dx = 0; dy = 1; len = 1; }
         p->x = x; p->y = y; p->vx = dx * speed / len; p->vy = dy * speed / len;
-        p->type = type; p->owner = owner; p->dlo = lo; p->dhi = hi; p->life = life; p->radius = radius; p->alive = 1; p->pierce = pierce; p->cd = 0; p->hitmask = 0;
-        return;
+        p->type = type; p->owner = owner; p->dlo = lo; p->dhi = hi; p->life = life; p->radius = radius; p->alive = 1; p->pierce = pierce; p->cd = 0; p->pad1 = 0; p->hitmask = 0;
+        return p;
     }
+    return 0;
 }
 
+static Proj *spawn_proj(int type, int owner, s32 x, s32 y, int dx, int dy, int speed, int lo, int hi, int life, int radius, int pierce);
+static int area_hit(Proj *p, int radius, int stun);
 static void monster_die(Monster *m) {
     m->flags &= ~MF_ALIVE;
-    hooks.kills++;
+    hooks.kills++; if (m->type < MON_TYPES) hooks.kills_type[m->type]++;
+    if (m->trait == TRAIT_VOLATILE) { spawn_proj(20, 1, m->x, m->y - TO_FX(6), 0, 1, 0, m->dhi, m->dhi * 2, 40, 26, 0); hooks.explosions++; }
     if (pl.lifekill) { pl.hp += pl.lifekill; if (pl.hp > pl.hpmax) pl.hp = pl.hpmax; }
     if (pl.manakill) { pl.mp += pl.manakill; if (pl.mp > pl.mpmax) pl.mp = pl.mpmax; }
     give_xp(m->xp);
     int x = FX_PX(m->x), y = FX_PX(m->y);
     int q = (m->flags & MF_BOSS) ? 4 : (m->flags & MF_ELITE) ? 2 : (m->flags & MF_CHAMP) ? 1 : 0;
-    drop_loot(x, y, floor_no + (q >= 2), q);
+    drop_loot(x, y, eff_floor() + (q >= 2), q);
     if (m->type == MON_CRAWLER) {
         for (int k = 0; k < 2; k++) spawn_monster(MON_RAT, (x >> 4), (y >> 4), MF_AWAKE, 0, m->pack);
     }
     if (m->flags & MF_BOSS) {
         hooks.boss_kills++; act_clear = 1; hooks.act_clears++;
+        if (difficulty < NDIFF) hooks.clears[difficulty]++;
         msg("THE KILN WARDEN FALLS!", 12);
         for (int i = 0; i < MAX_MON; i++) mons[i].flags &= ~MF_ALIVE;
-        place_ground(G_PORTAL, x, y + 20, 0, 0);
+        place_ground(G_EXIT, x, y + 20, 0, 0);
     }
 }
 
 static void hit_monster(Monster *m, int dmg, int melee) {
-    if (!(m->flags & MF_ALIVE)) return;
+    if (!TARGETABLE(m)) return;
     if (m->trait == TRAIT_HARDENED) dmg = (dmg + 1) / 2;
+    if (m->sunder) dmg = dmg * 5 / 4;
     if (dmg < 1) dmg = 1;
     m->hp -= dmg; m->hitflash = 8; m->flags |= MF_AWAKE;
     hooks.dmg_dealt += dmg;
@@ -174,7 +192,7 @@ static int melee_cone(int range, int cos_min_256, int pct, int stun, int knock, 
     s32 pyb = pl.y - TO_FX(6);
     for (int i = 0; i < MAX_MON && hits < maxhits; i++) {
         Monster *m = &mons[i];
-        if (!(m->flags & MF_ALIVE)) continue;
+        if (!TARGETABLE(m)) continue;
         int dx = FX_PX(m->x - pl.x), dy = FX_PX(body_y(m) - pyb);
         int d = isqrt(dx * dx + dy * dy);
         if (d > range + msize(m)) continue;
@@ -198,7 +216,7 @@ static Monster *nearest_target(int range, int cone) {
     Monster *best = 0; int bd = range + 1;
     for (int i = 0; i < MAX_MON; i++) {
         Monster *m = &mons[i];
-        if (!(m->flags & MF_ALIVE)) continue;
+        if (!TARGETABLE(m)) continue;
         int dx = FX_PX(m->x - pl.x), dy = FX_PX(body_y(m) - (pl.y - TO_FX(6)));
         int d = isqrt(dx * dx + dy * dy);
         if (d >= bd) continue;
@@ -221,12 +239,12 @@ static void face_toward(Monster *m) {
 
 static int atk_cooldown(int base) { int c = base * 100 / (100 + pl.atkspd); return c < 8 ? 8 : c; }
 
-static void shoot_at(int type, int speed, int lo, int hi, int life, int radius, int pierce) {
+static Proj *shoot_at(int type, int speed, int lo, int hi, int life, int radius, int pierce) {
     Monster *t = nearest_target(140, 1);
     if (!t) t = nearest_target(80, 0);
     int dx = face_x * 64, dy = face_y * 64;
     if (t) { face_toward(t); dx = FX_PX(t->x - pl.x); dy = FX_PX(body_y(t) - (pl.y - TO_FX(6))); }
-    spawn_proj(type, 0, pl.x, pl.y - TO_FX(6), dx, dy, speed, lo, hi, life, radius, pierce);
+    return spawn_proj(type, 0, pl.x, pl.y - TO_FX(6), dx, dy, speed, lo, hi, life, radius, pierce);
 }
 
 static void blink(int dist) {
@@ -277,6 +295,31 @@ static void use_skill(int s) {
             int lo = roll_player_dmg(150 + 25 * pts);
             spawn_proj(11, 0, pl.x, py6, FX_PX(target_x - pl.x), FX_PX(target_y - py6), 3 << 8, lo * 3 / 4, lo, 40, 8, 0);
             pl.atk_cd = atk_cooldown(36);
+        } else if (s == 9) {  // War Cry: stuns and exposes everything nearby
+            int n = 0;
+            for (int i = 0; i < MAX_MON; i++) {
+                Monster *m = &mons[i];
+                if (!TARGETABLE(m) || dist_px(m->x, body_y(m), pl.x, py6) > 56 + msize(m)) continue;
+                if (!(m->flags & MF_BOSS)) m->stun = 40 + 8 * pts;
+                m->sunder = 120 + 15 * pts; m->flags |= MF_AWAKE; n++;
+            }
+            spawn_proj(6, 0, pl.x, py6, 0, 1, 0, 0, 0, 14, 0, 0);
+            pl.atk_cd = atk_cooldown(30);
+        } else if (s == 11) {  // Avalanche: leap onto a target and crash down
+            pick_point(110, 48);
+            for (int k = 0; k < 30; k++) {
+                int dx = FX_PX(target_x - pl.x), dy = FX_PX(target_y + TO_FX(6) - pl.y), d = isqrt(dx * dx + dy * dy);
+                if (d < 10 || !d) break;
+                s32 nx = pl.x + TO_FX(dx * 4 / d), ny = pl.y + TO_FX(dy * 4 / d);
+                if (!box_free(nx, ny, 5)) break;
+                pl.x = nx; pl.y = ny;
+            }
+            pl.invuln = 24;
+            Proj tmp; tmp.x = pl.x; tmp.y = pl.y - TO_FX(6); tmp.type = 0;
+            int d = roll_player_dmg(200 + 30 * pts); tmp.dlo = d * 4 / 5; tmp.dhi = d;
+            area_hit(&tmp, 44, 30);
+            spawn_proj(6, 0, pl.x, pl.y - TO_FX(6), 0, 1, 0, 0, 0, 14, 0, 0);
+            pl.atk_cd = atk_cooldown(44);
         }
     } else if (pl.cls == CLS_ASHCALLER) {
         if (s == 0) { shoot_at(1, 3 << 8, (5 + 3 * (pts - 1)) * sp / 100, (9 + 3 * (pts - 1)) * sp / 100, 60, 4, 0); pl.atk_cd = atk_cooldown(24); }
@@ -306,6 +349,23 @@ static void use_skill(int s) {
             for (int k = 0; k < 5; k++)
                 spawn_proj(4, 0, target_x + TO_FX(rndr(-26, 26)), target_y + TO_FX(rndr(-20, 20)), 0, 1, 0, (12 + 5 * (pts - 1)) * sp / 100, (18 + 5 * (pts - 1)) * sp / 100, 30 + 10 * k, 22, 1);
             pl.atk_cd = atk_cooldown(44);
+        } else if (s == 10) {  // Ember Orbit: three embers circle the hero
+            for (int i = 0; i < MAX_PROJ; i++) if (projs[i].alive && projs[i].type == 17) projs[i].alive = 0;
+            for (int k = 0; k < 3; k++) {
+                Proj *o = spawn_proj(17, 0, pl.x, py6, 0, 1, 0, (4 + 2 * (pts - 1)) * sp / 100, (7 + 2 * (pts - 1)) * sp / 100, 255, 6, 1);
+                if (o) o->pad1 = k * 11;
+            }
+            pl.atk_cd = atk_cooldown(24);
+        } else if (s == 11) {  // Cataclysm: meteors fall on every monster in reach
+            int n = 0;
+            for (int i = 0; i < MAX_MON && n < 8; i++) {
+                Monster *m = &mons[i];
+                if (!TARGETABLE(m) || dist_px(m->x, body_y(m), pl.x, py6) > 150) continue;
+                spawn_proj(4, 0, m->x, body_y(m), 0, 1, 0, (16 + 6 * (pts - 1)) * sp / 100, (24 + 6 * (pts - 1)) * sp / 100, 24 + 8 * n, 22, 1);
+                n++;
+            }
+            if (!n) { pick_point(120, 56); spawn_proj(4, 0, target_x, target_y, 0, 1, 0, (16 + 6 * (pts - 1)) * sp / 100, (24 + 6 * (pts - 1)) * sp / 100, 24, 22, 1); }
+            pl.atk_cd = atk_cooldown(48);
         }
     } else {
         if (s == 0) { int d = roll_player_dmg(130 + 15 * pts); shoot_at(12, 5 << 8, d * 4 / 5, d, 40, 4, 0); pl.atk_cd = atk_cooldown(14); }
@@ -328,6 +388,26 @@ static void use_skill(int s) {
             else spawn_proj(9, 0, pl.x, pl.y, 0, 1, 0, d * 4 / 5, d, 255, 30, 1);
             pl.atk_cd = atk_cooldown(20);
         } else if (s == 8) { if (pl.step_cd) return; blink(48 + 8 * pts); pl.ambush = 180; }
+        else if (s == 9) {  // Venom Arrow: poisons what it hits
+            int d = roll_player_dmg(60 + 10 * pts);
+            Proj *v = shoot_at(19, 5 << 8, d * 4 / 5, d, 40, 4, 0);
+            int t = roll_player_dmg(20 + 6 * pts) / 3; if (t < 1) t = 1; if (t > 250) t = 250;
+            if (v) v->pad1 = t;
+            pl.atk_cd = atk_cooldown(20);
+        } else if (s == 10) {  // Hawk Call: a hawk hunts nearby monsters
+            for (int i = 0; i < MAX_PROJ; i++) if (projs[i].alive && projs[i].type == 18) projs[i].alive = 0;
+            int d = roll_player_dmg(50 + 10 * pts);
+            spawn_proj(18, 0, pl.x, py6 - TO_FX(8), face_x * 8, face_y * 8 - 2, 3 << 8, d * 4 / 5, d, 255, 5, 1);
+            pl.atk_cd = atk_cooldown(24);
+        } else if (s == 11) {  // Volley: a wide fan of arrows
+            Monster *t = nearest_target(120, 1); if (t) face_toward(t);
+            static const s16 C[7] = {181, 222, 247, 256, 247, 222, 181}, S[7] = {-181, -128, -66, 0, 66, 128, 181};
+            int fx = face_x, fy = face_y;
+            if (t) { fx = FX_PX(t->x - pl.x); fy = FX_PX(body_y(t) - py6); int l = isqrt(fx * fx + fy * fy); if (l) { fx = fx * 8 / l; fy = fy * 8 / l; } }
+            else { fx *= 8; fy *= 8; }
+            for (int k = 0; k < 7; k++) { int d = roll_player_dmg(90 + 12 * pts); spawn_proj(12, 0, pl.x, py6, (fx * C[k] - fy * S[k]) / 32, (fx * S[k] + fy * C[k]) / 32, 5 << 8, d * 4 / 5, d, 40, 4, 0); }
+            pl.atk_cd = atk_cooldown(36);
+        }
     }
     pl.mp -= cost; pl.atk_anim = 12;
     if (hooks.skill_casts[s] < 255) hooks.skill_casts[s]++;
@@ -361,14 +441,16 @@ static void pickup_check(void) {
         case G_SHARD: if (pl.shards < 9) { pl.shards++; g->alive = 0; sfx(SFX_PICK); } break;
         case G_CHEST: {
             g->alive = 0; hooks.chests_opened++;
-            drop_loot(g->x, g->y + 8, floor_no, 3);
-            place_ground(G_GOLD, g->x + 6, g->y + 8, rndr(10, 25) * floor_no, 0);
+            drop_loot(g->x, g->y + 8, eff_floor(), 3);
+            place_ground(G_GOLD, g->x + 6, g->y + 8, rndr(10, 25) * eff_floor(), 0);
             sfx(SFX_PICK); break; }
+        case G_EXIT:
+            if (trigger_armed && mode == MODE_DUNGEON) { mode = MODE_VICTORY; save_game(); return; }
+            break;
         case G_PORTAL:
             if (trigger_armed) {
                 hooks.portal_uses++;
-                if (act_clear && mode == MODE_DUNGEON && floor_no == 5) { mode = MODE_VICTORY; save_game(); }
-                else if (mode == MODE_DUNGEON) enter_town(1);
+                if (mode == MODE_DUNGEON) enter_town(1);
                 else enter_floor(portal_floor, 1);
                 return;
             }
@@ -394,7 +476,7 @@ static void check_triggers(void) {
     // portal is a ground object: count being near it as "on" for arming
     if (mode == MODE_TOWN && dungeon_portal() && abs(FX_PX(pl.x) - TOWN_PORTAL_X) < 14 && abs(FX_PX(pl.y) - TOWN_PORTAL_Y) < 14) on = 1;
     if (mode == MODE_DUNGEON) for (int i = 0; i < MAX_GROUND; i++)
-        if (grounds[i].alive && grounds[i].kind == G_PORTAL && abs(grounds[i].x - FX_PX(pl.x)) < 12 && abs(grounds[i].y - FX_PX(pl.y)) < 12) on = 1;
+        if (grounds[i].alive && (grounds[i].kind == G_PORTAL || grounds[i].kind == G_EXIT) && abs(grounds[i].x - FX_PX(pl.x)) < 12 && abs(grounds[i].y - FX_PX(pl.y)) < 12) on = 1;
     if (!on) { trigger_armed = 1; return; }
     if (!trigger_armed) return;
     if (m == MT_STAIRS && mode == MODE_DUNGEON) { trigger_armed = 0; sfx(SFX_STAIRS); enter_floor(floor_no + 1, 0); }
@@ -424,7 +506,7 @@ void player_update(void) {
     if (pl.step_cd) pl.step_cd--;
     if (pl.bulwark) pl.bulwark--;
     if (pl.ambush) pl.ambush--;
-    if (mode == MODE_DUNGEON && mt_at(FX_PX(pl.x) >> 4, FX_PX(pl.y) >> 4) == MT_LAVA && (frame % 20) == 0) { int inv = pl.invuln; pl.invuln = 0; hurt_player(2 + floor_no, 1); if (pl.invuln < inv) pl.invuln = inv; }
+    if (mode == MODE_DUNGEON && mt_at(FX_PX(pl.x) >> 4, FX_PX(pl.y) >> 4) == MT_LAVA && (frame % 20) == 0) { int inv = pl.invuln; pl.invuln = 0; hurt_player(2 + eff_floor(), 1); if (pl.invuln < inv) pl.invuln = inv; }
     if (pl.rally) { pl.rally--; if (!pl.rally) player_recalc(); }
     // regeneration
     int hreg = pl.mending * 2 + (pl.rally ? 2 * skill_level(4) : 0);
@@ -494,13 +576,16 @@ static void boss_ai(Monster *m, int dx, int dy, int d) {
     if (m->cd > 0) m->cd--;
     if (d < 30 && m->cd == 0) { m->state = 2; m->timer = 36; return; }
     m->timer++;
-    if (phase >= 2 && (m->timer % (phase == 3 ? 180 : 240)) == 0) {
+    int ring = (phase == 3 ? 180 : 240) * (difficulty ? 3 : 4) / 4;
+    if (difficulty && phase >= 2 && (m->timer % 200) == 100 && d > 48) spawn_proj(14, 1, m->x, body_y(m), dx, dy, d * 256 / 40, m->dlo / 2, m->dhi / 2, 40, 4, 0);  // slag for heroes who keep their distance
+    if (phase >= 2 && (m->timer % ring) == 0) {
         static const s8 RX[8] = {1, 1, 0, -1, -1, -1, 0, 1}, RY[8] = {0, 1, 1, 1, 0, -1, -1, -1};
         for (int k = 0; k < 8; k++) spawn_proj(5, 1, m->x, body_y(m), RX[k] * 10, RY[k] * 10, 2 << 8, m->dlo / 2, m->dhi / 2, 90, 5, 0);
     }
     if (phase == 3 && (m->timer % 360) == 0) {
-        int imps = 0; for (int i = 0; i < MAX_MON; i++) if ((mons[i].flags & MF_ALIVE) && mons[i].type == MON_IMP) imps++;
-        if (imps < 4) { int cx = FX_PX(m->x) >> 4, cy = FX_PX(m->y) >> 4; spawn_monster(MON_IMP, cx - 2, cy, MF_AWAKE, 0, 0); spawn_monster(MON_IMP, cx + 2, cy, MF_AWAKE, 0, 0); }
+        int adds = 0; for (int i = 0; i < MAX_MON; i++) if ((mons[i].flags & MF_ALIVE) && !(mons[i].flags & MF_BOSS)) adds++;
+        static const u8 ADD_A[NDIFF] = {MON_IMP, MON_IMP, MON_SPITTER}, ADD_B[NDIFF] = {MON_IMP, MON_BAT, MON_BAT};
+        if (adds < 4) { int cx = FX_PX(m->x) >> 4, cy = FX_PX(m->y) >> 4; spawn_monster(ADD_A[difficulty], cx - 2, cy, MF_AWAKE, 0, 0); spawn_monster(ADD_B[difficulty], cx + 2, cy, MF_AWAKE, 0, 0); }
     }
     int sp = MDEF[m->type].speed * (phase == 3 ? 13 : 10) / 10;
     if (d > 20) {
@@ -510,6 +595,25 @@ static void boss_ai(Monster *m, int dx, int dy, int d) {
     }
 }
 
+static void blink_monster(Monster *m) {
+    static const s8 RX[8] = {1, 1, 0, -1, -1, -1, 0, 1}, RY[8] = {0, 1, 1, 1, 0, -1, -1, -1};
+    int k0 = rndr(0, 7);
+    for (int j = 0; j < 8; j++) {
+        int k = (k0 + j) & 7;
+        s32 nx = pl.x + TO_FX(RX[k] * 22), ny = pl.y + TO_FX(RY[k] * 22);
+        if (box_free(nx, ny, 5)) { m->x = nx; m->y = ny; m->cd = 20; hooks.blinks++; return; }
+    }
+}
+
+static void monster_strike(Monster *m, int pct) {
+    int dm = rndr(m->dlo, m->dhi) * pct / 100;
+    if (m->trait == TRAIT_BURNING) dm = dm * 3 / 2;
+    int before = pl.hp;
+    hurt_player(dm, m->trait == TRAIT_BURNING);
+    if (m->trait == TRAIT_VAMPIRIC && pl.hp < before) { m->hp += (before - pl.hp) * 2; if (m->hp > m->hpmax) m->hp = m->hpmax; }
+    if (pl.thorns && mode == MODE_DUNGEON) hit_monster(m, pl.thorns, 0);
+}
+
 void monsters_update(void) {
     s32 pyb = pl.y - TO_FX(6);
     for (int i = 0; i < MAX_MON; i++) {
@@ -517,6 +621,11 @@ void monsters_update(void) {
         if (!(m->flags & MF_ALIVE)) continue;
         if (m->hitflash) m->hitflash--;
         m->anim++;
+        if (m->sunder) m->sunder--;
+        if (m->dot_t && !(m->flags & MF_HIDDEN)) {
+            m->dot_t--;
+            if ((m->dot_t & 15) == 0) { hit_monster(m, m->dot_dmg, 0); if (!(m->flags & MF_ALIVE)) continue; }
+        }
         int dx = FX_PX(pl.x - m->x), dy = FX_PX(pyb - body_y(m));
         if (abs(dx) > 200 || abs(dy) > 150) continue;  // sleeping far away
         int d = isqrt(dx * dx + dy * dy);
@@ -533,32 +642,93 @@ void monsters_update(void) {
         int sp = def->speed;
         if (m->trait == TRAIT_SWIFT) sp = sp * 3 / 2;
         if (m->flags & MF_CHAMP) sp = sp * 11 / 10;
+        if (difficulty == DIFF_INFERNO) sp = sp * 11 / 10;
         if (m->cd > 0) m->cd--;
+        if (m->trait == TRAIT_BLINKING && (m->anim % 240) == 120 && d > 40 && d < 160) blink_monster(m);
         if (m->state == 2) {  // melee windup
             if (--m->timer <= 0) {
-                if (d < 18) { int dm = rndr(m->dlo, m->dhi); if (m->trait == TRAIT_BURNING) dm = dm * 3 / 2; hurt_player(dm, m->trait == TRAIT_BURNING); if (pl.thorns) hit_monster(m, pl.thorns, 0); }
+                if (d < 18) monster_strike(m, 100);
                 m->state = 0; m->cd = 40;
             }
             continue;
         }
         int want = 0;  // -1 back off, 1 approach
-        if (def->ranged) {
+        if (m->type == MON_LURKER) {
+            if (m->flags & MF_HIDDEN) {
+                if (m->state == 6) {  // tunnelling toward the hero
+                    if (d) { s32 nx = m->x + dx * sp * 3 / 2 / d, ny = m->y + dy * sp * 3 / 2 / d; if (box_free(nx, m->y, 5)) m->x = nx; if (box_free(m->x, ny, 5)) m->y = ny; }
+                    if (--m->timer > 0 && d > 18) continue;
+                } else if (d > 28) continue;
+                m->flags &= ~MF_HIDDEN; m->state = 2; m->timer = 16;  // bursts out
+                continue;
+            }
+            if (!(m->flags & MF_REBURROWED) && m->hp * 2 < m->hpmax) { m->flags |= MF_HIDDEN | MF_REBURROWED; m->state = 6; m->timer = 90; m->dot_t = 0; continue; }
+        }
+        if (m->type == MON_BRUTE) {
+            if (m->state == 4) {  // charge wind-up
+                if (--m->timer <= 0) { m->state = 5; m->timer = 36; m->dir = 0; m->vx = d ? dx * 1024 / d : 0; m->vy = d ? dy * 1024 / d : 1024; }
+                continue;
+            }
+            if (m->state == 5) {  // charging in a straight line
+                s32 nx = m->x + m->vx, ny = m->y + m->vy;
+                if (!box_free(nx, ny, 5)) { m->state = 0; m->stun = 50; m->cd = 150; continue; }
+                m->x = nx; m->y = ny;
+                if (d < 16 && !m->dir) {
+                    monster_strike(m, 130); m->dir = 1;
+                    s32 kx = pl.x + m->vx * 10, ky = pl.y + m->vy * 10;
+                    if (mode == MODE_DUNGEON && box_free(kx, ky, 5)) { pl.x = kx; pl.y = ky; }
+                }
+                if (--m->timer <= 0) { m->state = 0; m->cd = 150; }
+                continue;
+            }
+            if (m->cd == 0 && d > 36 && d < 110) { m->state = 4; m->timer = 30; continue; }
+        }
+        if (m->type == MON_BAT) {
+            if (m->state == 7) {  // swoop
+                s32 nx = m->x + m->vx, ny = m->y + m->vy;
+                if (box_free(nx, ny, 5)) { m->x = nx; m->y = ny; } else m->timer = 1;
+                if (d < 12 && !m->dir) { monster_strike(m, 100); m->dir = 1; }
+                if (--m->timer <= 0) { m->state = 8; m->timer = 40; }
+                continue;
+            }
+            if (m->state == 8) { want = -1; if (--m->timer <= 0) { m->state = 0; m->cd = 50; } }
+            else if (m->cd == 0 && d > 14 && d < 64) { m->state = 7; m->timer = 22; m->dir = 0; m->vx = dx * 640 / d; m->vy = dy * 640 / d; continue; }
+            else want = 1;
+        } else if (m->type == MON_SHAMAN) {
+            if ((m->anim % 180) == 90) {  // mending chant
+                int fx = 0;
+                for (int j = 0; j < MAX_MON; j++) {
+                    Monster *o = &mons[j];
+                    if (!(o->flags & MF_ALIVE) || (o->flags & MF_BOSS) || o->hp >= o->hpmax) continue;
+                    if (dist_px(o->x, o->y, m->x, m->y) > 80) continue;
+                    o->hp += o->hpmax / 5; if (o->hp > o->hpmax) o->hp = o->hpmax;
+                    if (fx++ < 4) spawn_proj(16, 1, o->x, body_y(o) - TO_FX(6), 0, -1, 64, 0, 0, 24, 0, 0);
+                }
+                if (fx) hooks.heals_cast++;
+            }
+            if (d < 64) want = -1; else if (d > 110) want = 1;
+            if (m->cd == 0 && d < 120) { spawn_proj(3, 1, m->x, body_y(m), dx, dy, 2 << 8, m->dlo, m->dhi, 80, 4, 0); m->cd = 120 + rndr(0, 40); }
+        } else if (m->type == MON_SPITTER) {
+            if (d < 60) want = -1; else if (d > 120) want = 1;
+            if (m->cd == 0 && d < 140 && d > 0) { spawn_proj(14, 1, m->x, body_y(m), dx, dy, d * 256 / 40, (m->dlo + 1) / 2, (m->dhi + 1) / 2, 40, 4, 0); m->cd = 150 + rndr(0, 40); }
+        } else if (def->ranged) {
             if (d < 48) want = -1; else if (d > 90) want = 1;
             if (m->cd == 0 && d < 130) {
                 spawn_proj(3, 1, m->x, body_y(m), dx, dy, 2 << 8, m->dlo, m->dhi, 80, 4, 0);
                 m->cd = 90 + rndr(0, 40);
             }
-        } else {
-            if (d < 14 && m->cd == 0) { m->state = 2; m->timer = m->type == MON_RAT ? 14 : 22; continue; }
+        } else if (m->type != MON_BAT) {
+            if (d < 14 && m->cd == 0) { m->state = 2; m->timer = (m->type == MON_RAT) ? 14 : (m->type == MON_BRUTE) ? 26 : 22; continue; }
             if (d >= 12) want = 1;
         }
         if (m->timer > 0 && m->state == 3) { m->timer--; dx = m->vx; dy = m->vy; want = 1; d = isqrt(dx * dx + dy * dy); if (!m->timer) m->state = 0; }
+        if (m->type == MON_BAT && want && m->state != 3) { int w = ((m->anim >> 4) & 1) ? 1 : -1; int ox = dx, oy = dy; dx = ox - w * oy / 2; dy = oy + w * ox / 2; d = isqrt(dx * dx + dy * dy); }
         if (want && d) {
             s32 nx = m->x + want * dx * sp / d, ny = m->y + want * dy * sp / d;
             int movedx = 0, movedy = 0;
             if (box_free(nx, m->y, 5)) { m->x = nx; movedx = 1; }
             if (box_free(m->x, ny, 5)) { m->y = ny; movedy = 1; }
-            if (!movedx && !movedy && m->state != 3) { m->state = 3; m->timer = 24; m->vx = rndr(-10, 10); m->vy = rndr(-10, 10); }
+            if (!movedx && !movedy && m->state != 3 && m->state != 8) { m->state = 3; m->timer = 24; m->vx = rndr(-10, 10); m->vy = rndr(-10, 10); }
         }
         // separation
         for (int j = i + 1; j < MAX_MON; j++) {
@@ -578,7 +748,7 @@ static int area_hit(Proj *p, int radius, int stun) {
     int n = 0;
     for (int k = 0; k < MAX_MON; k++) {
         Monster *m = &mons[k];
-        if (!(m->flags & MF_ALIVE)) continue;
+        if (!TARGETABLE(m)) continue;
         if (dist_px(m->x, body_y(m), p->x, p->y) < radius + msize(m)) {
             if (stun && !(m->flags & MF_BOSS)) m->stun = stun;
             else if (stun) m->stun = stun / 3;
@@ -590,7 +760,7 @@ static int area_hit(Proj *p, int radius, int stun) {
 }
 static int monster_near(Proj *p, int radius) {
     for (int k = 0; k < MAX_MON; k++)
-        if ((mons[k].flags & MF_ALIVE) && dist_px(mons[k].x, body_y(&mons[k]), p->x, p->y) < radius + msize(&mons[k])) return 1;
+        if (TARGETABLE(&mons[k]) && dist_px(mons[k].x, body_y(&mons[k]), p->x, p->y) < radius + msize(&mons[k])) return 1;
     return 0;
 }
 
@@ -600,8 +770,33 @@ void projs_update(void) {
         if (!p->alive) continue;
         p->x += p->vx; p->y += p->vy;
         int trap = p->type >= 7 && p->type <= 9;
-        if (p->life && (!trap || (frame & 3) == 0)) p->life--;
-        if (p->type == 6) { if (!p->life) p->alive = 0; continue; }
+        if (p->life && (!trap || (frame & 3) == 0) && (p->type != 18 || (frame & 1))) p->life--;
+        if (p->type == 6 || p->type == 16) { if (!p->life) p->alive = 0; continue; }
+        if (p->type == 14) {  // lobbed slag lands and leaves a burning pool
+            if (!p->life) { p->type = 15; p->life = 150; p->vx = p->vy = 0; p->radius = 12; p->cd = 10; }
+            continue;
+        }
+        if (p->type == 15) {  // burning pool
+            if (!p->life) { p->alive = 0; continue; }
+            if (p->cd) { p->cd--; continue; }
+            if (mode == MODE_DUNGEON && dist_px(pl.x, pl.y, p->x, p->y + TO_FX(4)) < p->radius + 4) { int inv = pl.invuln; pl.invuln = 0; hurt_player(rndr(p->dlo, p->dhi), 1); if (pl.invuln < inv) pl.invuln = inv; p->cd = 30; }
+            continue;
+        }
+        if (p->type == 20) {  // a volatile elite bursts
+            if (!p->life) {
+                if (mode == MODE_DUNGEON && dist_px(pl.x, pl.y - TO_FX(6), p->x, p->y) < p->radius + 5) hurt_player(rndr(p->dlo, p->dhi), 1);
+                p->type = 6; p->life = 14;
+            }
+            continue;
+        }
+        if (p->type == 17) {  // ember orbit circles the hero
+            static const s8 OX[33] = {22, 22, 20, 18, 16, 12, 8, 4, 0, -4, -8, -12, -16, -18, -20, -22, -22, -22, -20, -18, -16, -12, -8, -4, 0, 4, 8, 12, 16, 18, 20, 22, 22};
+            int t = (p->pad1 + (frame >> 1)) & 31, c = (t + 8) & 31;
+            p->x = pl.x + TO_FX(OX[t]); p->y = pl.y - TO_FX(8) + TO_FX(OX[c] * 3 / 4);
+            if (!p->life) { p->alive = 0; continue; }
+            if ((p->life % 30) == 0) p->hitmask = 0;
+        }
+        if (p->type == 18 && (frame % 24) == 0) p->hitmask = 0;
         if (p->type == 4 || p->type == 13) {  // meteor or arrow rain: strike when the timer ends
             if (!p->life) { area_hit(p, p->radius, 0); p->type = 6; p->life = 14; p->vx = p->vy = 0; }
             continue;
@@ -616,29 +811,31 @@ void projs_update(void) {
             else { area_hit(p, p->radius, 0); p->type = 6; p->life = 14; }
             continue;
         }
-        if (p->type == 10) {  // living flame: turn toward the nearest monster
-            Monster *best = 0; int bd = 140;
+        if (p->type == 10 || p->type == 18) {  // living flame and the hawk: turn toward the nearest monster
+            Monster *best = 0; int bd = p->type == 18 ? 170 : 140;
             for (int k = 0; k < MAX_MON; k++) {
                 Monster *m = &mons[k];
-                if (!(m->flags & MF_ALIVE)) continue;
+                if (!TARGETABLE(m)) continue;
                 int d = dist_px(m->x, body_y(m), p->x, p->y);
                 if (d < bd) { bd = d; best = m; }
             }
             if (best && bd) {
                 int dx = FX_PX(best->x - p->x), dy = FX_PX(body_y(best) - p->y);
-                s32 wx = dx * (2 << 8) / bd, wy = dy * (2 << 8) / bd;
+                s32 wx = dx * ((p->type == 18 ? 3 : 2) << 8) / bd, wy = dy * ((p->type == 18 ? 3 : 2) << 8) / bd;
                 p->vx = (3 * p->vx + wx) / 4; p->vy = (3 * p->vy + wy) / 4;
             }
         }
-        if (!p->life || cell_solid(FX_PX(p->x) >> 4, FX_PX(p->y + TO_FX(4)) >> 4)) { p->alive = 0; continue; }
+        if (!p->life || (p->type != 17 && p->type != 18 && cell_solid(FX_PX(p->x) >> 4, FX_PX(p->y + TO_FX(4)) >> 4))) { p->alive = 0; continue; }
+        if (p->type == 18 && dist_px(p->x, p->y, pl.x, pl.y) > 230) { p->alive = 0; continue; }
         if (p->owner == 0) {
-            int multi = p->type == 2 || p->type == 11;  // flames and shockwaves pass through, hitting each monster once
+            int multi = p->type == 2 || p->type == 11 || p->type == 17 || p->type == 18;  // these pass through, hitting each monster once
             for (int k = 0; k < MAX_MON; k++) {
                 Monster *m = &mons[k];
-                if (!(m->flags & MF_ALIVE)) continue;
+                if (!TARGETABLE(m)) continue;
                 if (multi && (p->hitmask & (1u << k))) continue;
                 if (dist_px(m->x, body_y(m), p->x, p->y) < p->radius + msize(m)) {
-                    hit_monster(m, rndr(p->dlo, p->dhi), p->type == 0 || p->type == 11 || p->type == 12);
+                    hit_monster(m, rndr(p->dlo, p->dhi), p->type == 0 || p->type == 11 || p->type == 12 || p->type == 19);
+                    if (p->type == 19 && (m->flags & MF_ALIVE)) { m->dot_t = 180; if (p->pad1 > m->dot_dmg) m->dot_dmg = p->pad1; }
                     if (multi) { p->hitmask |= 1u << k; continue; }
                     p->alive = 0; break;
                 }
@@ -702,12 +899,13 @@ void actors_draw(void) {
             const MonDef *d = &MDEF[m->type];
             int big = d->big;
             int sx = FX_PX(m->x) - cam_x - (big ? 16 : 8), sy = FX_PX(m->y) - cam_y - (big ? 31 : 15);
-            int fr = ((m->anim >> 4) & 1) * (big ? 16 : 4);
+            int tile = ((m->anim >> 4) & 1) ? d->spr1 : d->spr0;
+            if (m->flags & MF_HIDDEN) { add_spr(FX_PX(m->x) - cam_x - 4, FX_PX(m->y) - cam_y - 7, 0, SPR_FX_MOUND, 10, 0, -998); continue; }
             int pal = (m->flags & MF_BOSS) ? 5 : (m->flags & MF_ELITE) ? 4 : (m->flags & MF_CHAMP) ? 3 : 2;
-            if ((m->flags & MF_BOSS) && m->state == 2 && (frame & 4)) pal = 4;  // slam wind-up flashes
+            if (((m->flags & MF_BOSS) && m->state == 2 && (frame & 4)) || (m->type == MON_BRUTE && m->state == 4 && (frame & 4))) pal = 4;  // wind-ups flash
             int flip = FX_PX(pl.x) < FX_PX(m->x);
             if (m->type == MON_MINER || m->type == MON_IMP || big) flip = 0;
-            add_spr(sx, sy - (m->state == 2 && (frame & 4) ? 1 : 0), big ? 2 : 1, d->spr + fr, pal, flip, FX_PX(m->y));
+            add_spr(sx, sy - (m->state == 2 && (frame & 4) ? 1 : 0), big ? 2 : 1, tile, pal, flip, FX_PX(m->y));
         }
     }
     if (mode == MODE_DUNGEON) {
@@ -715,8 +913,13 @@ void actors_draw(void) {
             Proj *p = &projs[i];
             if (!p->alive) continue;
             int sx = FX_PX(p->x) - cam_x, sy = FX_PX(p->y) - cam_y;
-            static const u16 PT[14] = {SPR_FX_SPARK, SPR_FX_EMBER, SPR_FX_FLAME, SPR_FX_IMPBOLT, SPR_FX_MARK, SPR_FX_IMPBOLT, 0,
-                                       SPR_FX_TRAP, SPR_FX_SNARE, SPR_FX_TRAP, SPR_FX_EMBER, SPR_FX_HIT, SPR_FX_ARROW, SPR_FX_MARK};
+            static const u16 PT[21] = {SPR_FX_SPARK, SPR_FX_EMBER, SPR_FX_FLAME, SPR_FX_IMPBOLT, SPR_FX_MARK, SPR_FX_IMPBOLT, 0,
+                                       SPR_FX_TRAP, SPR_FX_SNARE, SPR_FX_TRAP, SPR_FX_EMBER, SPR_FX_HIT, SPR_FX_ARROW, SPR_FX_MARK,
+                                       SPR_FX_EMBER, SPR_FX_POOL, SPR_FX_HEAL, SPR_FX_ORB, SPR_FX_HAWK, SPR_FX_VENOM, SPR_FX_MARK};
+            if (p->type == 15) { add_spr(sx - 8, sy - 2, 0, SPR_FX_POOL, 10, 0, -999); add_spr(sx, sy - 2, 0, SPR_FX_POOL, 10, 1, -999); continue; }
+            if (p->type == 20) { if (frame & 4) add_spr(sx - 4, sy - 4, 0, SPR_FX_MARK, 10, 0, -999); continue; }
+            if (p->type == 14) { add_spr(sx - 4, sy - 4 - (p->life > 20 ? 40 - p->life : p->life), 0, SPR_FX_EMBER, 10, 0, 9998); continue; }
+            if (p->type == 18 || p->type == 19) { add_spr(sx - 4, sy - 4, 0, PT[p->type], 10, p->vx < 0, 9998); continue; }
             if (p->type == 6) add_spr(sx - 8, sy - 8, 1, p->life > 7 ? SPR_BLAST1 : SPR_BLAST0, 10, 0, 9999);
             else if (p->type == 4 || p->type == 13 || (p->type >= 7 && p->type <= 9)) add_spr(sx - 4, sy - 4, 0, PT[p->type], 10, 0, -999);
             else if (p->type == 12) add_spr(sx - 4, sy - 4, 0, SPR_FX_ARROW, 10, p->vx < 0, 9998);
@@ -727,7 +930,7 @@ void actors_draw(void) {
             if (!g->alive) continue;
             int sx = g->x - cam_x, sy = g->y - cam_y;
             if (g->kind == G_CHEST) { add_spr(sx - 8, sy - 12, 1, SPR_CHEST0, 6, 0, g->y); continue; }
-            if (g->kind == G_PORTAL) { add_spr(sx - 8, sy - 14, 1, SPR_PORTAL0 + ((frame >> 4) & 1) * 4, 10, 0, g->y); continue; }
+            if (g->kind == G_PORTAL || g->kind == G_EXIT) { add_spr(sx - 8, sy - 14, 1, SPR_PORTAL0 + ((frame >> 4) & 1) * 4, 10, 0, g->y); continue; }
             int tile = g->kind == G_GOLD ? SPR_I_GOLD : g->kind == G_LIFEPOT ? SPR_I_LIFEP : g->kind == G_MANAPOT ? SPR_I_MANAP : g->kind == G_SHARD ? SPR_I_SHARD : item_icon(&g->it);
             int pal = g->kind == G_ITEM ? 6 + g->it.rarity : 6;
             add_spr(sx - 4, sy - 6, 0, tile, pal, 0, -500 + g->y);

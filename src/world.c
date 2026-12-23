@@ -113,8 +113,11 @@ static void bake_walls(void) {
         }
 }
 
-static const u8 FLOOR_MONS[6][4] = {{0}, {MON_RAT, MON_MINER, MON_RAT, MON_MINER}, {MON_RAT, MON_MINER, MON_IMP, MON_RAT},
-                                     {MON_MINER, MON_IMP, MON_CRAWLER, MON_RAT}, {MON_IMP, MON_CRAWLER, MON_MINER, MON_IMP}, {0}};
+static const u8 FLOOR_MONS[6][6] = {{0}, {MON_RAT, MON_MINER, MON_RAT, MON_MINER, MON_BAT, MON_RAT},
+                                     {MON_RAT, MON_MINER, MON_IMP, MON_BAT, MON_LURKER, MON_RAT},
+                                     {MON_MINER, MON_IMP, MON_CRAWLER, MON_SHAMAN, MON_LURKER, MON_SPITTER},
+                                     {MON_IMP, MON_CRAWLER, MON_BRUTE, MON_SHAMAN, MON_SPITTER, MON_IMP}, {0}};
+#define FLOOR_MON(f) FLOOR_MONS[f][rndr(0, 5)]
 
 static void gen_boss_floor(void) {
     for (int i = 0; i < MAP_W * MAP_H; i++) dmap[i] = MT_WALLTOP;
@@ -130,12 +133,12 @@ static void gen_boss_floor(void) {
 static u8 is_cave_floor(int m) { return m == MT_CAVE0 || m == MT_CAVE1; }
 
 static void cave_pack(int f, int cx, int cy, u8 flags, u8 trait, u8 pack, int n) {
-    int type = FLOOR_MONS[f][rndr(0, 3)];
+    int type = FLOOR_MON(f);
     for (int k = 0, tries = 0; k < n && tries < 40; tries++) {
         int x = cx + rndr(-3, 3), y = cy + rndr(-3, 3);
         if (x <= 0 || y <= 0 || x >= MAP_W - 1 || y >= MAP_H - 1 || !is_cave_floor(dmap[y * MAP_W + x])) continue;
         u8 fl = flags; if (flags == MF_ELITE && k > 0) fl = MF_MINION;
-        spawn_monster((k == 0 || flags) ? type : FLOOR_MONS[f][rndr(0, 3)], x, y, fl, fl & MF_ELITE ? trait : 0, pack);
+        spawn_monster((k == 0 || flags) ? type : FLOOR_MON(f), x, y, fl, fl & MF_ELITE ? trait : 0, pack);
         k++;
     }
 }
@@ -212,7 +215,7 @@ static int gen_caves(int f) {
     for (int tries = 0; tries < 400; tries++) {
         int i = rndr(0, MAP_W * MAP_H - 1);
         if (!is_cave_floor(dmap[i]) || dist[i] * 5 < fd * 4) continue;
-        cave_pack(f, i % MAP_W, i / MAP_W, MF_ELITE, rndr(1, 4), 20, 4); break;
+        cave_pack(f, i % MAP_W, i / MAP_W, MF_ELITE, rndr(1, TRAIT_COUNT - 1), 20, 4); break;
     }
     for (int k = 0, tries = 0; k < 3 && tries < 200; tries++) {
         int i = rndr(0, MAP_W * MAP_H - 1);
@@ -291,15 +294,15 @@ void gen_floor(int f) {
         Room *r = &rooms[i];
         int n = rndr(2, 4) + (f >= 3);
         u8 fl = 0; u8 trait = 0;
-        if (i == elite_room) { fl = MF_ELITE; trait = rndr(1, 4); n = 4; }
+        if (i == elite_room) { fl = MF_ELITE; trait = rndr(1, TRAIT_COUNT - 1); n = 4; }
         else if (rndr(0, 99) < 22) fl = MF_CHAMP;
-        int type = FLOOR_MONS[f][rndr(0, 3)];
+        int type = FLOOR_MON(f);
         for (int k = 0; k < n; k++) {
             int cx = rndr(r->x, r->x + r->w - 1), cy = rndr(r->y, r->y + r->h - 1);
             if (cell_solid(cx, cy) || (cx == stairs_cx && cy == stairs_cy)) continue;
             u8 flags = fl;
             if (fl == MF_ELITE && k > 0) flags = MF_MINION;
-            int t = (k == 0 || fl) ? type : FLOOR_MONS[f][rndr(0, 3)];
+            int t = (k == 0 || fl) ? type : FLOOR_MON(f);
             spawn_monster(t, cx, cy, flags, flags & MF_ELITE ? trait : 0, i);
         }
     }
